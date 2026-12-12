@@ -33,7 +33,7 @@ export const Home = () => {
           <div class="hero__copy">
             <div class="eyebrow">Handmade in Mandamarri, Telangana</div>
             <h1 class="display hero__title" id="hero-title">Truth in <em>every drop.</em></h1>
-            <p class="lede">Herbal hair oil, sulphate-free shampoo, mask powder and neem combs, blended by Sahera Banu with traditional herbs. 100% natural, free shipping across India.</p>
+            <p class="lede">Herbal hair oil, sulphate-free shampoo, mask powder and neem combs, blended by Sahera Banu with traditional herbs. Browse ingredients, sizes and directions before choosing.</p>
             <div class="hero__ctas">
               <a class="btn" href="/shop">Shop all products</a>
               <a class="btn btn--outline" href="/category/hair-oil">Shop hair oil</a>
@@ -42,7 +42,7 @@ export const Home = () => {
             <div class="hero__trust">
               <span><Icon n="leaf" />100% natural</span>
               <span><Icon n="shield" />ISO and GMP certified</span>
-              <span><Icon n="truck" />Free shipping</span>
+              <span><Icon n="truck" />Delivery details at checkout</span>
             </div>
           </div>
           <div class="hero__mosaic">
@@ -158,7 +158,7 @@ export const Home = () => {
                 <li><div><b>Sourcing herbs</b><span>Amla, bhringraj, rosemary, hibiscus and curry leaves, selected and dried.</span></div></li>
                 <li><div><b>Slow infusion</b><span>Herbs are steeped into pure coconut oil, not rushed.</span></div></li>
                 <li><div><b>Hand-blended batches</b><span>Small batches, mixed by hand in Mandamarri.</span></div></li>
-                <li><div><b>Checked and packed</b><span>Quality-checked under ISO 9001:2015 and GMP, then shipped free.</span></div></li>
+                <li><div><b>Checked and packed</b><span>Quality-checked before dispatch. Delivery options are shown at checkout.</span></div></li>
               </ol>
             </div>
           </div>
@@ -176,7 +176,7 @@ export const Home = () => {
             <li class="promise"><span class="promise__n">01</span><h3>100% natural</h3><p>Traditional herbs and pure coconut oil. No sulphates, parabens or harsh chemicals.</p></li>
             <li class="promise"><span class="promise__n">02</span><h3>Handmade in small batches</h3><p>Every bottle is blended by hand in Mandamarri, Telangana.</p></li>
             <li class="promise"><span class="promise__n">03</span><h3>Honest results</h3><p>Visible change takes steady use, around 8 weeks. We say so up front.</p></li>
-            <li class="promise"><span class="promise__n">04</span><h3>Free shipping</h3><p>Delivered across India with trusted partners at no extra cost.</p></li>
+            <li class="promise"><span class="promise__n">04</span><h3>Delivery across India</h3><p>Available delivery methods and any charges are shown during checkout.</p></li>
           </ol>
         </div>
       </section>
@@ -195,7 +195,7 @@ export const Home = () => {
               <li><b>Shared with friends</b><span>Word of mouth turns into repeat orders.</span></li>
               <li><b>Vyra Herbals</b><span>A small workshop in Mandamarri, Telangana.</span></li>
               <li><b>Certified</b><span>ISO 9001:2015 and GMP certification.</span></li>
-              <li><b>Across India</b><span>Free shipping, plus Amazon, Flipkart and Meesho.</span></li>
+              <li><b>Across India</b><span>Shipping within India, plus Amazon, Flipkart and Meesho.</span></li>
             </ul>
           </div>
         </div>
@@ -258,10 +258,10 @@ export const Home = () => {
 
       <section class="section section--tight" aria-label="Our services">
         <div class="wrap services">
-          <div class="service"><Icon n="truck" /><b>Door delivery</b><p>Free shipping across India.</p></div>
+          <div class="service"><Icon n="truck" /><b>Door delivery</b><p>Delivery options and charges are shown at checkout.</p></div>
           <div class="service"><Icon n="tag" /><b>Affordable pricing</b><p>Directly from the maker.</p></div>
           <div class="service"><Icon n="headset" /><b>Quick support</b><p>Reach us on WhatsApp.</p></div>
-          <div class="service"><Icon n="lock" /><b>Secure payments</b><p>100% secure via EaseBuzz.</p></div>
+          <div class="service"><Icon n="lock" /><b>Secure checkout</b><p>Payment methods are shown by Shiprocket checkout.</p></div>
         </div>
       </section>
     </Layout>

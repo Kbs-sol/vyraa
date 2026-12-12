@@ -45,7 +45,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
     axes: f.axes.map((a) => ({ key: a.key, label: a.label })),
     variants: f.variants.map((x) => ({
       slug: x.slug, attrs: x.attrs, label: variantLabel(f, x),
-      p: { n: x.product.name, d: x.product.desc, p: x.product.price, m: x.product.mrp || x.product.price, i: x.product.images, inc: includesOf(x.product) },
+      p: { id: x.product.id, sku: x.product.sku, n: x.product.name, d: x.product.desc, p: x.product.price, m: x.product.mrp || x.product.price, i: x.product.images, inc: includesOf(x.product) },
     })),
   }
   const inc = includesOf(p)
@@ -54,7 +54,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
   const ld = {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: p.images, description: p.desc, sku: p.sku,
     brand: { '@type': 'Brand', name: 'Vyra Herbals' },
-    offers: { '@type': 'Offer', priceCurrency: 'INR', price: p.price, availability: 'https://schema.org/InStock' },
+    offers: { '@type': 'Offer', priceCurrency: 'INR', price: p.price, url: `https://www.vyraherbals.com/product/${p.slug}` },
     ...(reviews.length ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: f.rating, reviewCount: reviews.length } } : {}),
   }
   return (
@@ -87,7 +87,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
               <span class="mrp" id="pdp-mrp" hidden={!(p.mrp && p.mrp > p.price)}>{p.mrp ? inr(p.mrp) : ''}</span>
               <span class="off" id="pdp-off" hidden={off(p) === 0}>{off(p)}% off</span>
             </div>
-            <p class="pdp__tax">Inclusive of all taxes. Free shipping across India.</p>
+            <p class="pdp__tax">Inclusive of taxes. Delivery is available within India; shipping options and charges are shown at checkout.</p>
             <p class="pdp__desc" id="pdp-desc">{p.desc}</p>
 
             {/* variation selectors */}
@@ -151,7 +151,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
               )}
               <details>
                 <summary>Delivery and returns<Icon n="chev" /></summary>
-                <div class="acc__body"><p>Free shipping on all orders across India with Delhivery, Xpressbees, Ecom Express and DTDC. Questions? WhatsApp us on {'+91 9866082590'}.</p></div>
+                <div class="acc__body"><p>Orders are delivered within India, usually in 7–12 working days. Partial cash on delivery requires ₹100 paid upfront, with the balance due on delivery. The current FAQ says exchanges and refunds are not offered. Questions? WhatsApp us on {'+91 9866082590'}.</p></div>
               </details>
             </div>
             {concernsFor.length > 0 && (

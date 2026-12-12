@@ -27,7 +27,7 @@ export const Shop = ({ sort }: { sort: SortKey }) => (
       <header class="page-head">
         <Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Shop' }]} />
         <h1 class="h2">Shop the collection</h1>
-        <p class="section__sub">{families.length} herbal products, hand-blended in Mandamarri. Free shipping across India.</p>
+        <p class="section__sub">{families.length} herbal products, hand-blended in Mandamarri. Delivery options and charges are shown at checkout.</p>
       </header>
       <Chips />
       <div class="toolbar"><span>{families.length} products</span><Sort cur={sort} /></div>
@@ -39,14 +39,20 @@ export const Shop = ({ sort }: { sort: SortKey }) => (
 
 export const CategoryPage = ({ c, sort }: { c: Category; sort: SortKey }) => {
   const list = families.filter((f) => f.category === c.slug)
+  const hairOil = c.slug === 'hair-oil'
+  const title = hairOil ? 'Herbal Hair Oil | Shop Vyra Herbals' : `${c.name} | Vyra Herbals`
+  const desc = hairOil
+    ? 'Shop Vyra Herbals slow-infused herbal hair oil, made with nine botanicals. Compare 100 ml, 200 ml and 500 ml sizes, and read our guide to how and when to oil your hair.'
+    : c.blurb
   return (
-    <Layout title={`${c.name} | Vyra Herbals`} desc={c.blurb} active="categories">
+    <Layout title={title} desc={desc} active="categories">
       <div class="wrap">
         <header class="page-head">
           <Crumbs items={[{ href: '/', label: 'Home' }, { href: '/categories', label: 'Categories' }, { label: c.name }]} />
-          <h1 class="h2">{c.name}</h1>
+          <h1 class="h2">{hairOil ? 'Herbal Hair Oil' : c.name}</h1>
           <p class="section__sub">{c.blurb}</p>
         </header>
+        {hairOil && <aside class="tip hair-oil-guide"><b>New to hair oiling?</b><span>Get practical guidance on timing, application and frequency before choosing a size.</span><a class="btn btn--sm" href="/blogs/hair-oiling-how-when-how-often">Read the hair-oiling guide</a></aside>}
         <Chips cur={c.slug} />
         <div class="toolbar"><span>{list.length} {list.length === 1 ? 'product' : 'products'}</span><Sort cur={sort} /></div>
         <Grid list={sortFamilies(list, sort)} />
@@ -171,11 +177,11 @@ export const TrackOrder = () => (
   <Layout title="Track your order | Vyra Herbals" active="track">
     <div class="wrap" style="max-width:640px">
       <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Track order' }]} /><h1 class="h2">Track your order</h1><p class="section__sub">Enter the order ID from your confirmation (it looks like ORD-...) or your courier AWB number.</p></header>
-      <form class="card-panel" id="track-form" data-live={`${site.legacyBase}/track-order`}>
-        <div class="field"><label for="track-id">Order ID or AWB</label><input id="track-id" name="id" required placeholder="ORD-123456" autocomplete="off" /></div>
+      <form class="card-panel" id="track-form">
+        <div class="field"><label for="track-id">Order ID or tracking number</label><input id="track-id" name="id" required placeholder="Order ID, shipment ID or AWB" autocomplete="off" maxlength={80} /></div>
         <button class="btn btn--block" type="submit">Track order</button>
       </form>
-      <div class="card-panel" id="track-out" hidden style="margin-top:14px" />
+      <div class="card-panel" id="track-out" hidden style="margin-top:14px" aria-live="polite" />
       <p class="section__sub" style="margin-top:18px">Need help? Call <a href={`tel:${site.phone.replace(/\s/g, '')}`} style="text-decoration:underline">{site.phone}</a> or write to {site.email}.</p>
     </div>
   </Layout>
