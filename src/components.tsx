@@ -43,7 +43,7 @@ const json = (o: unknown) => raw(JSON.stringify(o).replace(/</g, '\\u003c'))
 export const KEYWORDS = [
   '100% Natural', 'Herbal', 'Chemical-Free', 'Handmade in Mandamarri', 'Sulphate-Free', 'Paraben-Free',
   '9 Traditional Herbs', 'Rosemary', 'Bhringraj', 'Amla', 'Neem', 'ISO 9001:2015', 'GMP Certified',
-  'Slow-Infused', 'Free Shipping Across India', 'Truth in Every Drop',
+  'Slow-Infused', 'Delivery options at checkout', 'Truth in Every Drop',
 ]
 export const Marquee = () => {
   const copies = 4
@@ -195,8 +195,9 @@ export const SearchBar = ({ q }: { q?: string }) => (
 )
 
 export const Layout = (p: LayoutProps) => {
-  const desc = p.desc || '100% natural, handmade herbal hair care from Vyra Herbals. Chemical-free, sulphate-free, paraben-free. ISO 9001:2015 and GMP certified. Free shipping across India.'
+  const desc = p.desc || 'Herbal hair care from Vyra Herbals. Browse product ingredients, sizes and directions. Delivery options and charges are shown at checkout.'
   const image = p.image || '/static/img/brand/og.webp'
+  const imageUrl = /^https:\/\//i.test(image) ? image : `https://www.vyraherbals.com${image.startsWith('/') ? image : `/${image}`}`
   return (
     <>
       {raw('<!DOCTYPE html>')}
@@ -208,10 +209,12 @@ export const Layout = (p: LayoutProps) => {
           <meta name="description" content={desc} />
           <meta name="theme-color" content="#f8f4ec" />
           {/* Prototype build: keep out of search engines until it replaces the live site */}
-          <meta name="robots" content="noindex, nofollow" />
+          <meta name="robots" content="__VYRA_ROBOTS__" />
+          <link rel="canonical" href="__VYRA_CANONICAL__" />
+          <meta property="og:url" content="__VYRA_CANONICAL__" />
           <meta property="og:title" content={p.title} />
           <meta property="og:description" content={desc} />
-          <meta property="og:image" content={image} />
+          <meta property="og:image" content={imageUrl} />
           <meta property="og:type" content="website" />
           <meta property="og:site_name" content="Vyra Herbals" />
           <link rel="icon" href="/static/img/brand/logo.png" />
@@ -225,7 +228,7 @@ export const Layout = (p: LayoutProps) => {
           <a class="sr-only" href="#main">Skip to content</a>
           <div class="announce" role="status">
             <div class="announce__msg"><span>Welcome to Vyra Herbals: <b>Truth in Every Drop!</b></span></div>
-            <div class="announce__msg"><span><b>Free shipping</b> available on all products</span></div>
+            <div class="announce__msg"><span>Delivery options and charges shown at checkout</span></div>
             <div class="announce__msg"><span>ISO 9001 : 2015 &amp; GMP Certified</span></div>
           </div>
           <header class="site-header">
@@ -263,7 +266,7 @@ export const Layout = (p: LayoutProps) => {
                       <img src={`/static/img/ship/${d}.webp`} alt={d} loading="lazy" height="26" />
                     ))}
                   </div>
-                  <p style="margin-top:12px;font-size:12.5px">100% secure payments by EaseBuzz</p>
+                  <p style="margin-top:12px;font-size:12.5px">Secure checkout by Shiprocket. Payment methods are shown at checkout.</p>
                 </div>
                 <div class="footer__cols">
                   <div>
@@ -342,7 +345,12 @@ export const Layout = (p: LayoutProps) => {
           </div>
           <div class="toast" id="toast" role="status" aria-live="polite" />
 
-          <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, checkoutUrl: '' })}</script>
+          <section class="consent-banner" id="analytics-consent" role="dialog" aria-label="Optional analytics" hidden>
+            <div><b>Optional analytics</b><p>Allow anonymous product, cart, checkout and purchase measurement to help improve the store. Personal checkout details are not included.</p></div>
+            <div class="consent-banner__actions"><button type="button" class="btn btn--sm" data-consent="accept">Allow</button><button type="button" class="btn btn--outline btn--sm" data-consent="reject">No thanks</button></div>
+          </section>
+
+          <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, analyticsId: 'G-K0F7N513MS' })}</script>
           <script src="/static/app.js?v=2" defer />
         </body>
       </html>

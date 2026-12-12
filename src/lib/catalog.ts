@@ -42,7 +42,7 @@ export type Category = { slug: string; name: string; blurb: string; image: strin
 export const categories: Category[] = [
   { slug: 'hair-oil', name: 'Hair Oil', blurb: 'Slow-infused with nine botanicals, from 100 ml to 500 ml.', image: '/static/img/p/vyra-oil-100-1.webp', legacy: ['hair-oil'] },
   { slug: 'shampoo', name: 'Shampoo', blurb: 'Sulphate-free and paraben-free herbal cleansing.', image: '/static/img/p/vyra-shampoo-200-1.webp', legacy: ['shampoo'] },
-  { slug: 'combos', name: 'Combos', blurb: 'Oil and shampoo, paired in the size you need.', image: '/static/img/p/vyra-200-oil-200-shampoo-combo-1.webp' },
+  { slug: 'combos', name: 'Combos', blurb: 'Oil and shampoo, paired in the size you need.', image: '/static/img/p/vyra-200-oil-200-shampoo-combo-1.webp', legacy: ['combo-s'] },
   { slug: 'kits', name: 'Kits', blurb: 'Complete routines for growth, scalp care and everyday hair.', image: '/static/img/p/vyra-healthy-hair-kit-1.webp' },
   { slug: 'herbs-masks', name: 'Masks & Herbs', blurb: 'Hair mask powder and dried rosemary leaves.', image: '/static/img/p/mask-powder-1.webp', legacy: ['herbal-hair-mask-powder', 'rosemary-leaves'] },
   { slug: 'combs-tools', name: 'Combs & Tools', blurb: 'Neem wood combs and a silicone scalp massager.', image: '/static/img/p/neem-full-half-1.webp', legacy: ['neem-combs', 'scalp-massager'] },
@@ -331,7 +331,7 @@ export const clientCatalog = () => ({
     families.flatMap((f) =>
       f.variants.map((v) => [
         v.slug,
-        { n: v.product.name, p: v.product.price, m: v.product.mrp || v.product.price, i: v.product.images[0], u: '/product/' + v.slug, f: f.id, l: variantLabel(f, v) },
+        { id: v.product.id, sku: v.product.sku, n: v.product.name, p: v.product.price, m: v.product.mrp || v.product.price, i: v.product.images[0], u: '/product/' + v.slug, f: f.id, l: variantLabel(f, v) },
       ]),
     ),
   ),
