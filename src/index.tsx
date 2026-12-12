@@ -12,6 +12,7 @@ app.get('/', (c) => c.html(<Home />))
 app.get('/shop', (c) => c.html(<Shop sort={sortOf(c.req.query('sort'))} />))
 app.get('/categories', (c) => c.html(<CategoriesPage />))
 app.get('/concerns', (c) => c.html(<ConcernsPage />))
+app.get('/hair-oil', (c) => c.redirect('/category/hair-oil', 301))
 app.get('/category/:slug', (c) => {
   const cat = categoryBySlug(c.req.param('slug'))
   if (!cat) return c.html(<NotFound />, 404)

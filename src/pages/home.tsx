@@ -36,6 +36,7 @@ export const Home = () => {
             <p class="lede">Herbal hair oil, sulphate-free shampoo, mask powder and neem combs, blended by Sahera Banu with traditional herbs. 100% natural, free shipping across India.</p>
             <div class="hero__ctas">
               <a class="btn" href="/shop">Shop all products</a>
+              <a class="btn btn--outline" href="/category/hair-oil">Shop hair oil</a>
               <a class="btn btn--outline" href="/best-sellers">Best sellers</a>
             </div>
             <div class="hero__trust">
