@@ -92,7 +92,13 @@ app.get('/track-order', (c) => c.html(<TrackOrder />))
 
 /* Content pages that stay on the live site until integration */
 for (const path of ['/about', '/blogs', '/blogs/:slug', '/faqs', '/contact', '/privacy-policy', '/terms-conditions']) {
-  app.get(path, (c) => c.redirect((runtime().legacyOrigin || site.legacyBase) + c.req.path, 302))
+  app.get(path, (c) => {
+    const rt = runtime()
+    const origin = rt.legacyOrigin || site.legacyBase
+    // Loop guard: once this storefront owns the legacy hostname, a redirect to it would loop forever.
+    if (new URL(origin).host === rt.host) return c.html(<NotFound />, 404)
+    return c.redirect(origin + c.req.path, 302)
+  })
 }
 
 app.notFound((c) => c.html(<NotFound />, 404))
