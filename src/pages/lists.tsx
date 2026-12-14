@@ -168,10 +168,10 @@ export const ReviewsPage = ({ tab }: { tab: 'stories' | 'ba' }) => (
 )
 
 export const TrackOrder = () => (
-  <Layout title="Track your order | Vyra Herbals" active="track">
+  <Layout title="Track your order | Vyra Herbals" active="track" noCanonical>
     <div class="wrap" style="max-width:640px">
       <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Track order' }]} /><h1 class="h2">Track your order</h1><p class="section__sub">Enter the order ID from your confirmation (it looks like ORD-...) or your courier AWB number.</p></header>
-      <form class="card-panel" id="track-form" data-live={`${site.legacyBase}/track-order`}>
+      <form class="card-panel" id="track-form">
         <div class="field"><label for="track-id">Order ID or AWB</label><input id="track-id" name="id" required placeholder="ORD-123456" autocomplete="off" /></div>
         <button class="btn btn--block" type="submit">Track order</button>
       </form>

@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local wrangler dev. Names only: no secrets live in the storefront.
+APP_ENV=staging
+SITE_ORIGIN=https://www.vyraherbals.com
+BACKEND_ORIGIN=https://admin.vyraherbals.com
+# LEGACY_ORIGIN=https://www.vyraherbals.com   # where /about, /blogs, /faqs ... redirect until migrated

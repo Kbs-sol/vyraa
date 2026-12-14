@@ -18,7 +18,15 @@ export const Home = () => {
   const best = bestSellers().slice(0, 8)
   const explore = families.slice(0, 8)
   return (
-    <Layout title="Vyra Herbals | Truth in Every Drop" active="home">
+    <Layout
+      title="Vyra Herbals | Truth in Every Drop"
+      active="home"
+      head={<link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/hero/hero-ba-1-360.avif 360w, /static/img/hero/hero-ba-1-520.avif 520w, /static/img/hero/hero-ba-1-760.avif 760w, /static/img/hero/hero-ba-1-1040.avif 1040w" imagesizes="(min-width: 880px) 280px, 46vw" fetchpriority="high" />}
+      ld={[
+        { '@context': 'https://schema.org', '@type': 'Organization', name: 'Vyra Herbals', url: 'https://www.vyraherbals.com/', logo: 'https://www.vyraherbals.com/static/img/brand/logo.png', sameAs: [site.instagram, site.youtube] },
+        { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vyra Herbals', url: 'https://www.vyraherbals.com/', potentialAction: { '@type': 'SearchAction', target: 'https://www.vyraherbals.com/search?q={search_term_string}', 'query-input': 'required name=search_term_string' } },
+      ]}
+    >
       {/* 1. Category circular rail (compact with images like Avimee reference) */}
       <section class="cats-mini wrap" aria-label="Shop by category">
         <div class="cats-mini__rail">
@@ -59,14 +67,20 @@ export const Home = () => {
 
           <div class="unit-body">
             {/* Visual Half: Interactive Before/After Viewer */}
-            <div class="unit-proof" data-zoom="/static/img/ba/hero-ba-2.jpeg">
+            <div class="unit-proof" data-zoom="/static/img/hero/hero-ba-2-1040.webp">
               <div class="unit-proof__images">
                 <div class="proof-panel proof-panel--before">
-                  <img src="/static/img/ba/hero-ba-1.jpeg" alt="Customer hair fall & thinning before using Vyra" width="460" height="460" loading="eager" />
+                  <picture>
+                    <source type="image/avif" srcset="/static/img/hero/hero-ba-1-360.avif 360w, /static/img/hero/hero-ba-1-520.avif 520w, /static/img/hero/hero-ba-1-760.avif 760w, /static/img/hero/hero-ba-1-1040.avif 1040w" sizes="(min-width: 880px) 280px, 46vw" />
+                    <img src="/static/img/hero/hero-ba-1-520.webp" srcset="/static/img/hero/hero-ba-1-360.webp 360w, /static/img/hero/hero-ba-1-520.webp 520w, /static/img/hero/hero-ba-1-760.webp 760w, /static/img/hero/hero-ba-1-1040.webp 1040w" sizes="(min-width: 880px) 280px, 46vw" alt="Customer hair fall and thinning before using Vyra" width="520" height="520" decoding="async" fetchpriority="high" />
+                  </picture>
                   <span class="proof-pill proof-pill--before">BEFORE</span>
                 </div>
                 <div class="proof-panel proof-panel--after">
-                  <img src="/static/img/ba/hero-ba-2.jpeg" alt="Visible new hair growth & density after using Vyra" width="460" height="460" loading="eager" />
+                  <picture>
+                    <source type="image/avif" srcset="/static/img/hero/hero-ba-2-360.avif 360w, /static/img/hero/hero-ba-2-520.avif 520w, /static/img/hero/hero-ba-2-760.avif 760w, /static/img/hero/hero-ba-2-1040.avif 1040w" sizes="(min-width: 880px) 280px, 46vw" />
+                    <img src="/static/img/hero/hero-ba-2-520.webp" srcset="/static/img/hero/hero-ba-2-360.webp 360w, /static/img/hero/hero-ba-2-520.webp 520w, /static/img/hero/hero-ba-2-760.webp 760w, /static/img/hero/hero-ba-2-1040.webp 1040w" sizes="(min-width: 880px) 280px, 46vw" alt="Visible new hair growth and density after using Vyra" width="520" height="520" decoding="async" loading="lazy" />
+                  </picture>
                   <span class="proof-pill proof-pill--after">AFTER (8 WEEKS)</span>
                 </div>
               </div>

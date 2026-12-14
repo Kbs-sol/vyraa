@@ -52,31 +52,23 @@
       (savings ? '<div class="drawer__row"><span>You save</span><span style="color:var(--leaf);font-weight:700">' + inr(savings) + '</span></div>' : '') +
       '<div class="drawer__row"><span>Subtotal</span><b>' + inr(t) + '</b></div>' +
       '<button type="button" class="btn btn--block" data-checkout>Checkout</button>' +
-      '<p class="drawer__note">Prototype hand-off: checkout is wired to the live store in the integration step.</p>';
+      '<p class="drawer__note">UPI, cards, wallets and Cash on Delivery. 100% secure payments.</p>';
   }
   function checkout() {
     if (!cart.length) return;
-    // Check if Shiprocket Fastrr headless checkout SDK is loaded
-    if (window.Fastrr || window.fastrrCheckout) {
-      var fastrr = window.Fastrr || window.fastrrCheckout;
-      if (typeof fastrr.openCheckout === "function") {
-        fastrr.openCheckout({
-          items: cart.map(function (l) {
-            var it = DATA.items[l.sku];
-            return { sku: l.sku, name: it.n, quantity: l.qty, price: it.p, image: it.i };
-          }),
-          total: total()
-        });
-        return;
-      }
+    var lines = cart.map(function (l) {
+      var it = DATA.items[l.sku];
+      return { sku: l.sku, id: it.d, qty: l.qty, name: it.n, label: it.l, price: it.p };
+    });
+    if (window.VyraCheckout) {
+      window.VyraCheckout.start(lines, {
+        scope: 'cart', inr: inr,
+        onBusy: function (b) { var btn = $('[data-checkout]'); if (btn) { btn.disabled = b; btn.textContent = b ? 'Opening secure checkout...' : 'Checkout'; } }
+      });
+      return;
     }
-    if (DATA.checkoutUrl) {
-      var q = cart.map(function (l) { return encodeURIComponent(l.sku) + ":" + l.qty; }).join(",");
-      location.href = DATA.checkoutUrl + (DATA.checkoutUrl.indexOf("?") > -1 ? "&" : "?") + "items=" + q; return;
-    }
-    var lines = cart.map(function (l) { var it = DATA.items[l.sku]; return l.qty + " x " + it.n + (it.l ? " (" + it.l + ")" : "") + " - " + inr(it.p * l.qty); });
-    var msg = "Hi Vyra Herbals, I would like to order:\n" + lines.join("\n") + "\nTotal: " + inr(total());
-    window.open("https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    var rows = lines.map(function (l) { return l.qty + ' x ' + l.name + (l.label ? ' (' + l.label + ')' : '') + ' - ' + inr(l.price * l.qty); });
+    window.open('https://wa.me/' + DATA.whatsapp + '?text=' + encodeURIComponent('Hi Vyra Herbals, I would like to order:\n' + rows.join('\n') + '\nTotal: ' + inr(total())), '_blank', 'noopener');
   }
 
   /* ------------------------------------------------------------ overlays */
@@ -236,19 +228,6 @@
       });
     });
   }
-  function initTrack() {
-    var f = $('#track-form'); if (!f) return;
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var v = $('#track-id').value.trim(); if (!v) return;
-      var out = $('#track-out');
-      out.hidden = false;
-      out.innerHTML = '<p><b>' + esc(v) + '</b></p><p>Open live tracking for this order or ask our team on WhatsApp.</p>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn--sm" target="_blank" rel="noopener" href="' + f.dataset.live + '?id=' + encodeURIComponent(v) + '">Track on vyraherbals.com</a>' +
-        '<a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="https://wa.me/' + DATA.whatsapp + '?text=' + encodeURIComponent('Hi, please share the status of order ' + v) + '">Ask on WhatsApp</a></div>';
-    });
-  }
-
   /* ------------------------------------------------------------ global events */
   document.addEventListener('click', function (e) {
     var t = e.target;
@@ -334,5 +313,5 @@
     }, 4000);
   }
 
-  load(); render(); initSearch(); initPdp(); initDots(); initReveal(); initTabs(); initTrack(); initDenseHero();
+  load(); render(); initSearch(); initPdp(); initDots(); initReveal(); initTabs(); initDenseHero();
 })();

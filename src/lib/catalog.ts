@@ -331,7 +331,7 @@ export const clientCatalog = () => ({
     families.flatMap((f) =>
       f.variants.map((v) => [
         v.slug,
-        { n: v.product.name, p: v.product.price, m: v.product.mrp || v.product.price, i: v.product.images[0], u: '/product/' + v.slug, f: f.id, l: variantLabel(f, v) },
+        { d: v.product.id, n: v.product.name, p: v.product.price, m: v.product.mrp || v.product.price, i: v.product.images[0], u: '/product/' + v.slug, f: f.id, l: variantLabel(f, v) },
       ]),
     ),
   ),

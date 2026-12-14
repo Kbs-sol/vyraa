@@ -1,5 +1,6 @@
 import { raw } from 'hono/html'
 import type { Child } from 'hono/jsx'
+import { runtime } from './env'
 import {
   categories, concerns, clientCatalog, site, families, inr, off, cardVariants, pillText, rankBadge, productsIn,
   cardMode, eyebrowOf, sizeLine, optionText, selectLabel,
@@ -117,6 +118,10 @@ export type LayoutProps = {
   buybar?: boolean
   image?: string
   ld?: unknown
+  head?: Child
+  ogType?: string
+  canonicalPath?: string
+  noCanonical?: boolean
   children?: Child
   q?: string
 }
@@ -166,6 +171,9 @@ export const SearchBar = ({ q }: { q?: string }) => (
 export const Layout = (p: LayoutProps) => {
   const desc = p.desc || '100% natural, handmade herbal hair care from Vyra Herbals. Chemical-free, sulphate-free, paraben-free. ISO 9001:2015 and GMP certified. Free shipping across India.'
   const image = p.image || '/static/img/brand/og.webp'
+  const rt = runtime()
+  const abs = (u: string) => (u.startsWith('http') ? u : rt.siteOrigin + u)
+  const canonical = rt.siteOrigin + (p.canonicalPath ?? rt.path)
   return (
     <>
       {raw('<!DOCTYPE html>')}
@@ -176,18 +184,19 @@ export const Layout = (p: LayoutProps) => {
           <title>{p.title}</title>
           <meta name="description" content={desc} />
           <meta name="theme-color" content="#f8f4ec" />
-          {/* Prototype build: keep out of search engines until it replaces the live site */}
-          <meta name="robots" content="noindex, nofollow" />
+          <meta name="robots" content={rt.indexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow'} />
+          {rt.indexable && !p.noCanonical ? <link rel="canonical" href={canonical} /> : null}
           <meta property="og:title" content={p.title} />
           <meta property="og:description" content={desc} />
-          <meta property="og:image" content={image} />
-          <meta property="og:type" content="website" />
+          <meta property="og:image" content={abs(image)} />
+          <meta property="og:type" content={p.ogType || 'website'} />
+          <meta property="og:url" content={canonical} />
           <meta property="og:site_name" content="Vyra Herbals" />
+          <meta name="twitter:card" content="summary_large_image" />
           <link rel="icon" href="/static/img/brand/logo.png" />
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..600&display=swap" />
-          <link rel="stylesheet" href="/static/style.css?v=2" />
+          {p.head}
+          <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
+          <link rel="stylesheet" href="/static/style.css?v=3" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
@@ -308,8 +317,9 @@ export const Layout = (p: LayoutProps) => {
           </div>
           <div class="toast" id="toast" role="status" aria-live="polite" />
 
-          <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, checkoutUrl: '' })}</script>
-          <script src="/static/app.js?v=2" defer />
+          <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, api: rt.backendOrigin, env: rt.env })}</script>
+          <script src="/static/app.js?v=3" defer />
+          <script src="/static/checkout.js?v=3" defer />
         </body>
       </html>
     </>
