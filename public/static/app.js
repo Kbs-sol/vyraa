@@ -12,6 +12,13 @@
   };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
+  /* ------------------------------------------------------------ analytics helper (no-op when disabled) */
+  function vtrack(name, lines, extra) {
+    var T = window.VyraTrack; if (!T || !T.enabled) return;
+    try { T.track(name, T.payload(lines, extra)); } catch (e) {}
+  }
+  function lineOf(sku, qty) { var it = DATA.items[sku]; return it ? { sku: sku, id: it.d, qty: qty || 1, name: it.n, label: it.l, price: it.p } : null; }
+
   /* ------------------------------------------------------------ cart */
   var KEY = 'vyra_cart_v2';
   var cart = [];
@@ -24,6 +31,7 @@
     var l = cart.filter(function (x) { return x.sku === sku; })[0];
     if (l) l.qty = Math.min(20, l.qty + (qty || 1)); else cart.push({ sku: sku, qty: qty || 1 });
     save(); render(); bump(); recheckCoupon();
+    var ln = lineOf(sku, qty || 1); if (ln) vtrack('add_to_cart', [ln]);
   }
   function setQty(sku, q) {
     cart = cart.map(function (l) { return l.sku === sku ? { sku: sku, qty: q } : l; }).filter(function (l) { return l.qty > 0; });
@@ -125,6 +133,7 @@
       var it = DATA.items[l.sku];
       return { sku: l.sku, id: it.d, qty: l.qty, name: it.n, label: it.l, price: it.p };
     });
+    vtrack('begin_checkout', lines, coupon ? { coupon: coupon.code } : null);
     if (window.VyraCheckout) {
       window.VyraCheckout.start(lines, {
         scope: 'cart', inr: inr, couponCode: coupon ? coupon.code : null,
@@ -140,6 +149,7 @@
   var overlay = $('#overlay');
   function openPanel(id) {
     var el = document.getElementById(id); if (!el) return;
+    if (id === 'cart' && cart.length) vtrack('view_cart', cart.map(function (l) { return lineOf(l.sku, l.qty); }).filter(Boolean));
     closeAll(true); el.classList.add('is-open'); overlay && overlay.classList.add('is-open'); document.body.classList.add('is-locked');
   }
   function closeAll(keep) {
@@ -168,7 +178,12 @@
   }
 
   /* ------------------------------------------------------------ search suggestions */
+  function trackSearchPage() {
+    var q = new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('searchtext');
+    if (q && location.pathname === '/search' && window.VyraTrack && window.VyraTrack.enabled) { try { window.VyraTrack.track('search', { ga: { search_term: q }, meta: { search_string: q } }); } catch (e) {} }
+  }
   function initSearch() {
+    trackSearchPage();
     var q = $('#q'), box = $('#suggest'); if (!q || !box) return;
     function show() {
       var v = q.value.trim().toLowerCase();
@@ -264,6 +279,7 @@
       fn(); desk.addEventListener && desk.addEventListener('change', fn);
     } else if (bar) bar.classList.add('is-on');
     sync(true);
+    var vl = lineOf(cur.slug, 1); if (vl) vtrack('view_item', [vl]);
   }
 
   /* ------------------------------------------------------------ misc */

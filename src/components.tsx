@@ -341,8 +341,12 @@ export const Layout = (p: LayoutProps) => {
           <div class="toast" id="toast" role="status" aria-live="polite" />
 
           <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, api: rt.backendOrigin, env: rt.env })}</script>
-          <script src="/static/app.js?v=8" defer />
-          <script src="/static/checkout.js?v=8" defer />
+          {rt.analytics && (rt.analytics.ga4 || rt.analytics.meta || rt.analytics.clarity) ? (
+            <script id="vyra-analytics" type="application/json">{json(rt.analytics)}</script>
+          ) : null}
+          <script src="/static/analytics.js?v=1" defer />
+          <script src="/static/app.js?v=11" defer />
+          <script src="/static/checkout.js?v=10" defer />
         </body>
       </html>
     </>

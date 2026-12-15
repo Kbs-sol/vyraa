@@ -14,6 +14,10 @@ export type Bindings = {
   SUPABASE_URL?: string
   SUPABASE_ANON_KEY?: string
   SOCIAL_PROOF_LIVE?: string
+  GA4_ID?: string
+  META_PIXEL_ID?: string
+  CLARITY_ID?: string
+  ANALYTICS_FORCE?: string
 }
 
 export type RuntimeCfg = {
@@ -24,11 +28,13 @@ export type RuntimeCfg = {
   host: string
   path: string
   indexable: boolean
+  analytics: { ga4: string; meta: string; clarity: string } | null
 }
 
 const DEFAULT_SITE = 'https://www.vyraherbals.com'
 const DEFAULT_BACKEND = 'https://admin.vyraherbals.com'
 
+const idOf = (v: string | undefined, re: RegExp) => ((v || '').trim().match(re) ? (v || '').trim() : '')
 const clean = (v: string | undefined, d: string) => (v || d).trim().replace(/\/+$/, '')
 const twin = (h: string) => (h.startsWith('www.') ? h.slice(4) : 'www.' + h)
 
@@ -48,6 +54,11 @@ function build(b: Bindings | undefined, url: URL): RuntimeCfg {
     host,
     path: url.pathname,
     indexable: env === 'production' && hostOk,
+    // Vendors load only on the real production host (or when explicitly forced), so staging never pollutes real data.
+    analytics:
+      (env === 'production' && hostOk) || b?.ANALYTICS_FORCE === '1'
+        ? { ga4: idOf(b?.GA4_ID, /^G-[A-Z0-9]{4,}$/), meta: idOf(b?.META_PIXEL_ID, /^\d{6,20}$/), clarity: idOf(b?.CLARITY_ID, /^[a-z0-9]{6,16}$/i) }
+        : null,
   }
 }
 

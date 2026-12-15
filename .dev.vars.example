@@ -3,3 +3,13 @@ APP_ENV=staging
 SITE_ORIGIN=https://www.vyraherbals.com
 BACKEND_ORIGIN=https://admin.vyraherbals.com
 # LEGACY_ORIGIN=https://www.vyraherbals.com   # where /about, /blogs, /faqs ... redirect until migrated
+
+# Social proof (weekly orders) - aggregate RPC, anon key only (never the service-role key)
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SOCIAL_PROOF_LIVE=
+# Analytics (loaded only on the production host; set ANALYTICS_FORCE=1 to test elsewhere)
+GA4_ID=
+META_PIXEL_ID=
+CLARITY_ID=
+ANALYTICS_FORCE=

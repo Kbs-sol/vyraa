@@ -222,7 +222,15 @@
         box.innerHTML = '<b>Your items</b>' +
           (items.length ? '<ul class="op-list">' + items.map(function (i) { return '<li>' + esc(i.quantity) + ' x ' + esc(i.title || i.name) + '</li>'; }).join('') + '</ul>' : '') +
           (o.total_amount != null ? '<p>Total paid: <b>' + esc(o.total_amount) + '</b></p>' : '');
-        if (window.dataLayer && window.dataLayer.push) { try { window.dataLayer.push({ event: 'purchase_view', order_id: oid }); } catch (e) {} }
+        /* GA4 purchase once per order (Meta Purchase is owned by Fastrr). Guarded against refresh double-counting. */
+        try {
+          var pk = 'vyra_purchase_' + oid;
+          if (window.VyraTrack && window.VyraTrack.enabled && !sessionStorage.getItem(pk)) {
+            sessionStorage.setItem(pk, '1');
+            var val = Number(o.total_amount) || 0;
+            window.VyraTrack.track('purchase', { ga: { transaction_id: String(oid), currency: 'INR', value: val, items: items.map(function (i) { return { item_id: String(i.product_id || i.id || i.sku || i.title || i.name), item_name: i.title || i.name, quantity: Number(i.quantity) || 1, price: Number(i.price) || undefined }; }) }, meta: {} });
+          }
+        } catch (e) {}
       })
       .catch(function () {});
   }
