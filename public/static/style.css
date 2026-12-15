@@ -1451,3 +1451,31 @@ a.contact-card:hover { border-color: var(--ink); }
 .prose .contact-cards, .prose .contact-grid { gap: 10px; }
 .prose .contact-grid { gap: 22px; }
 .prose .contact-form h2 { margin: 0; }
+
+/* ---------- checkout result pages ---------- */
+.result { max-width: 640px; padding-top: 22px; padding-bottom: 40px; }
+.result-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 22px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.result-card .h2 { font-size: clamp(24px, 6vw, 32px); }
+.result-card .section__sub { max-width: 46ch; }
+.result-icon { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; }
+.result-icon .icon { width: 30px; height: 30px; stroke-width: 2.4; }
+.result-icon--ok { background: #dcefdd; color: var(--leaf); }
+.result-icon--fail { background: var(--blush); color: #b3382c; }
+.result-facts { margin: 4px 0 0; display: grid; gap: 10px; width: 100%; grid-template-columns: 1fr; text-align: left; }
+.result-facts > div { background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 16px; }
+.result-facts dt { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.result-facts dd { margin: 2px 0 0; font-weight: 700; font-size: 17px; word-break: break-all; }
+@media (min-width: 520px) { .result-facts { grid-template-columns: 1fr 1fr; } }
+.result-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
+.result-actions .btn { flex: 1 1 200px; gap: 8px; }
+.result-actions .icon { width: 18px; height: 18px; }
+.result-summary { width: 100%; text-align: left; font-size: 14.5px; }
+.result-summary:empty { display: none; }
+.result-summary .op-list { margin: 6px 0 8px 18px; }
+.result-note { font-size: 13px; color: var(--muted); max-width: 52ch; }
+.result-note a { text-decoration: underline; }
+.result-reassure { display: inline-flex; gap: 8px; align-items: center; background: var(--sage); padding: 10px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+.result-reassure .icon { width: 18px; height: 18px; color: var(--leaf); }
+.spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }

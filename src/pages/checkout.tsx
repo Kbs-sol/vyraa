@@ -1,38 +1,61 @@
-import { Layout, Crumbs } from '../components'
+import { Layout, Crumbs, Icon } from '../components'
 import { site } from '../lib/catalog'
 
 const Shell = ({ title, children }: { title: string; children: any }) => (
   <Layout title={`${title} | Vyra Herbals`} active="" noCanonical>
-    <div class="wrap" style="max-width:640px">{children}</div>
+    <div class="wrap result">{children}</div>
   </Layout>
 )
+const wa = (text: string) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`
 
+/** Landing page after Shiprocket / the payment gateway. Verifies server-side, then redirects. */
 export const ReturnPage = () => (
   <Shell title="Confirming your order">
-    <div class="card-panel" id="ret-mount" role="status" aria-live="polite" style="margin-top:24px;text-align:center">
+    <div class="result-card result-card--wait" id="ret-mount" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true" />
       <h1 class="h2" id="ret-msg">Confirming your order...</h1>
-      <p class="section__sub" id="ret-sub">Please do not close this page.</p>
+      <p class="section__sub" id="ret-sub">We are verifying your payment with the bank. This takes a few seconds, please do not close this page.</p>
+      <div class="result-actions" id="ret-actions" hidden />
     </div>
   </Shell>
 )
 
 export const OrderPlaced = ({ id }: { id: string }) => (
   <Shell title="Order confirmed">
-    <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Order confirmed' }]} /><h1 class="h2">Thank you. Your order is confirmed.</h1></header>
-    <div class="card-panel" id="op-mount" data-order-id={id}>
-      <div id="op-body"><p>Loading your order details...</p></div>
-      <p class="section__sub" style="margin-top:12px">You will receive order and shipping updates on WhatsApp. Need help? {site.phone} or {site.email}.</p>
+    <div class="result-card result-card--ok" id="op-mount" data-order-id={id} data-wa={site.whatsapp}>
+      <span class="result-icon result-icon--ok" aria-hidden="true"><Icon n="check" /></span>
+      <h1 class="h2">Thank you, your order is confirmed</h1>
+      <p class="section__sub">We have received your order and payment. A confirmation is on its way to you on WhatsApp, SMS and email.</p>
+      <dl class="result-facts">
+        <div><dt>Order ID</dt><dd id="op-id">{id}</dd></div>
+        <div><dt>Estimated delivery</dt><dd id="op-eta">7 to 12 working days</dd></div>
+      </dl>
+      <div class="result-actions">
+        <a class="btn" id="op-track" href={`/track-order?id=${encodeURIComponent(id)}`}><Icon n="truck" /> Track order</a>
+        <a class="btn btn--outline" id="op-wa" href={wa(`Hi Vyra Herbals, I need help with my order ${id}.`)} rel="noopener"><Icon n="chat" /> WhatsApp support</a>
+      </div>
+      <div id="op-body" class="result-summary" aria-live="polite" />
+      <p class="result-note">Your tracking link is sent as soon as the courier generates it. You can also check progress any time on the Track order page.</p>
+      <p><a class="link-more" href="/shop">Continue shopping <Icon n="arrow" /></a></p>
     </div>
-    <p style="margin-top:16px"><a class="btn btn--outline btn--sm" href="/shop">Continue shopping</a></p>
   </Shell>
 )
 
 export const PaymentFailed = () => (
   <Shell title="Payment not completed">
-    <header class="page-head"><h1 class="h2">Your payment was not completed</h1></header>
-    <div class="card-panel">
-      <p>No order was placed and no money is held for an unsuccessful payment. If an amount was debited it is refunded automatically by your bank within a few working days.</p>
-      <p style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn--sm" href="/shop">Back to shop</a><a class="btn btn--outline btn--sm" href={`https://wa.me/${site.whatsapp}`} rel="noopener">Order on WhatsApp</a></p>
+    <div class="result-card result-card--fail" id="pf-mount" data-wa={site.whatsapp}>
+      <span class="result-icon result-icon--fail" aria-hidden="true"><Icon n="x" /></span>
+      <h1 class="h2">Your payment did not go through</h1>
+      <p class="section__sub">No order has been placed and you have not been charged for this attempt. If an amount was debited, your bank reverses it automatically, usually within 5 to 7 working days.</p>
+      <p class="result-reassure"><Icon n="shield" /> Your bag is saved. You can try again with the same items.</p>
+      <div class="result-actions">
+        <button type="button" class="btn" id="pf-retry"><Icon n="lock" /> Retry payment</button>
+        <a class="btn btn--outline" id="pf-support" href={wa('Hi Vyra Herbals, my payment failed while ordering. Can you help me complete my order?')} rel="noopener"><Icon n="headset" /> Contact support</a>
+      </div>
+      <p class="result-note" id="pf-note" hidden />
+      <p class="result-note">Tip: if UPI keeps failing, try another UPI app, a card, or choose partial Cash on Delivery at checkout. Questions? <a href={`tel:${site.phone.replace(/\s/g, '')}`}>{site.phone}</a></p>
+      <p><a class="link-more" href="/shop">Back to shop <Icon n="arrow" /></a></p>
     </div>
   </Shell>
 )
+void Crumbs

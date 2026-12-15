@@ -159,15 +159,29 @@
   }
 
   /* ---- return page + order pages ---- */
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var waLink = function (text) { return 'https://wa.me/' + (DATA.whatsapp || '') + '?text=' + encodeURIComponent(text); };
+
   function finalizeReturn(mount) {
     var sp = new URLSearchParams(location.search), oid = sp.get('oid') || '', ost = (sp.get('ost') || '').toUpperCase();
-    var msg = $('#ret-msg', mount), sub = $('#ret-sub', mount);
-    if (!oid || ost !== 'SUCCESS') {
-      msg.textContent = ost && ost !== 'SUCCESS' ? 'Your payment was not completed.' : 'We could not find your order.';
-      sub.innerHTML = 'No money has been taken for an incomplete payment. <a href="/shop" style="text-decoration:underline">Back to shop</a>';
+    var msg = $('#ret-msg', mount), sub = $('#ret-sub', mount), act = $('#ret-actions', mount), spin = $('.spinner', mount);
+    function stop(title, text, html) {
+      if (spin) spin.hidden = true;
+      msg.textContent = title; sub.textContent = text;
+      if (html) { act.innerHTML = html; act.hidden = false; }
+    }
+    // Payment was declined / cancelled: go to the dedicated retry page (cart is untouched).
+    if (!oid || (ost && ost !== 'SUCCESS')) {
+      if (oid) { location.replace('/payment-failed?oid=' + encodeURIComponent(oid)); return; }
+      stop('We could not find your order', 'If you completed a payment, do not pay again. Message us and we will check it for you.',
+        '<a class="btn" href="' + waLink('Hi Vyra Herbals, I paid but could not see my order confirmation.') + '" rel="noopener">WhatsApp support</a><a class="btn btn--outline" href="/shop">Back to shop</a>');
       return;
     }
     var attempt = 0;
+    var pending = function () {
+      stop('Your order is being confirmed', 'Your payment was received. The confirmation can take a minute to arrive. You will get it on WhatsApp and email. Reference: ' + oid,
+        '<a class="btn" href="/track-order">Track order</a><a class="btn btn--outline" href="' + waLink('Hi Vyra Herbals, my payment was successful. Reference ' + oid + '. Please confirm my order.') + '" rel="noopener">WhatsApp support</a>');
+    };
     (function go() {
       jfetch('/api/shiprocket/finalize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oid: oid }) }, 30000)
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
@@ -177,32 +191,58 @@
             location.replace('/order-placed/' + encodeURIComponent(x.j.order_id) + (x.j.email && !x.j.signed_in_order ? '?email=' + encodeURIComponent(x.j.email) : ''));
             return;
           }
-          if (x.r.status === 404 || ++attempt >= 5) {
-            msg.textContent = 'Your order is being confirmed.';
-            sub.textContent = 'You will receive a WhatsApp confirmation shortly. If you do not, contact support with this reference: ' + oid;
-            return;
-          }
+          if (++attempt >= 5) { pending(); return; }
           setTimeout(go, 2000 * attempt);
         })
-        .catch(function () { if (++attempt >= 5) { msg.textContent = 'Your order is being confirmed.'; sub.textContent = 'You will receive a WhatsApp confirmation shortly. Reference: ' + oid; } else setTimeout(go, 2000 * attempt); });
+        .catch(function () { if (++attempt >= 5) pending(); else setTimeout(go, 2000 * attempt); });
     })();
+  }
+
+  /* delivery window: 7 to 12 working days (Mon-Sat) from today, shown as dates */
+  function etaRange(from) {
+    var add = function (n) { var d = new Date(from.getTime()), c = 0; while (c < n) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) c++; } return d; };
+    var f = function (d) { return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
+    return f(add(7)) + ' to ' + f(add(12));
   }
 
   function orderPlaced(mount) {
     var id = mount.dataset.orderId, email = new URLSearchParams(location.search).get('email') || '';
-    var box = $('#op-body', mount);
+    var box = $('#op-body', mount), eta = $('#op-eta', mount);
+    try { eta.textContent = etaRange(new Date()); } catch (e) {}
     jfetch('/api/orders/info?order_id=' + encodeURIComponent(id) + (email ? '&email=' + encodeURIComponent(email) : ''), {}, 15000)
       .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
       .then(function (x) {
-        if (!x.r.ok) { box.innerHTML = '<p>Your order is confirmed. We could not load the details here (they are protected). You will receive them on WhatsApp.</p>'; return; }
+        if (!x.r.ok) return; // details are protected without the email; the essentials above are already shown
         var o = x.j.order || x.j, items = Array.isArray(o.items) ? o.items : [];
-        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-        box.innerHTML = '<p><b>Order ' + esc(o.order_id || ('ORD-' + o.id)) + '</b></p>' +
+        var oid = o.order_id || ('ORD-' + o.id);
+        $('#op-id', mount).textContent = oid;
+        $('#op-track', mount).href = '/track-order?id=' + encodeURIComponent(oid);
+        $('#op-wa', mount).href = waLink('Hi Vyra Herbals, I need help with my order ' + oid + '.');
+        var edd = o.estimated_delivery || o.edd; if (edd) { try { eta.textContent = new Date(edd).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) {} }
+        box.innerHTML = '<b>Your items</b>' +
           (items.length ? '<ul class="op-list">' + items.map(function (i) { return '<li>' + esc(i.quantity) + ' x ' + esc(i.title || i.name) + '</li>'; }).join('') + '</ul>' : '') +
-          (o.total_amount != null ? '<p>Total: <b>' + esc(o.total_amount) + '</b></p>' : '') +
-          '<p><a class="btn btn--sm" href="/track-order?id=' + encodeURIComponent(o.order_id || o.id) + '">Track this order</a></p>';
+          (o.total_amount != null ? '<p>Total paid: <b>' + esc(o.total_amount) + '</b></p>' : '');
+        if (window.dataLayer && window.dataLayer.push) { try { window.dataLayer.push({ event: 'purchase_view', order_id: oid }); } catch (e) {} }
       })
-      .catch(function () { box.innerHTML = '<p>Your order is confirmed. Details will arrive on WhatsApp.</p>'; });
+      .catch(function () {});
+  }
+
+  /* payment failed: retry with the saved bag (prices and stock are re-validated by the backend) */
+  function paymentFailed(mount) {
+    var btn = $('#pf-retry', mount), note = $('#pf-note', mount);
+    var oid = new URLSearchParams(location.search).get('oid');
+    if (oid) { var s = $('#pf-support', mount); if (s) s.href = waLink('Hi Vyra Herbals, my payment failed. Reference ' + oid + '. Please help me complete my order.'); }
+    var saved = []; try { saved = JSON.parse(localStorage.getItem('vyra_cart_v2') || '[]'); } catch (e) {}
+    var lines = (Array.isArray(saved) ? saved : []).map(function (l) {
+      var it = DATA.items && DATA.items[l.sku]; return it ? { sku: l.sku, id: it.d, qty: l.qty, name: it.n, label: it.l, price: it.p } : null;
+    }).filter(Boolean);
+    if (!lines.length) { btn.textContent = 'Shop again'; }
+    btn.addEventListener('click', function () {
+      if (!lines.length) { location.href = '/shop'; return; }
+      btn.disabled = true; btn.textContent = 'Opening secure checkout...';
+      start(lines, { scope: 'cart', inr: function (n) { return '\u20B9' + Number(n).toLocaleString('en-IN'); }, onBusy: function (b) { if (!b) { btn.disabled = false; btn.textContent = 'Retry payment'; } } });
+      setTimeout(function () { note.hidden = false; note.textContent = 'If the payment window did not open, tap Retry payment again or contact support.'; }, 6000);
+    });
   }
 
   function trackForm(form) {
@@ -230,6 +270,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     var r = $('#ret-mount'); if (r) finalizeReturn(r);
     var o = $('#op-mount'); if (o) orderPlaced(o);
+    var pf = $('#pf-mount'); if (pf) paymentFailed(pf);
     var t = $('#track-form'); if (t) trackForm(t);
     // warm the Fastrr script once the visitor shows intent (opening the bag)
     document.addEventListener('click', function w(e) { if (e.target.closest('[data-open="cart"],[data-checkout]')) { status().then(function (s) { if (s.enabled) loadScript(s).catch(function () {}); }); document.removeEventListener('click', w); } });

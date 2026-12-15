@@ -1,10 +1,23 @@
 [
  {
   "vn": "desktop",
-  "p": "/about",
+  "p": "/order-placed/ORD-123456",
   "status": 200,
   "overflow": 0,
-  "h1": "About Vyra Herbals",
+  "h1": "Thank you, your order is confirmed",
+  "brokenImgs": [],
+  "font": "Archivo",
+  "errs": [
+   "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": []
+ },
+ {
+  "vn": "desktop",
+  "p": "/payment-failed",
+  "status": 200,
+  "overflow": 0,
+  "h1": "Your payment did not go through",
   "brokenImgs": [],
   "font": "Archivo",
   "errs": [],
@@ -12,10 +25,10 @@
  },
  {
   "vn": "desktop",
-  "p": "/contact",
+  "p": "/shiprocket/return",
   "status": 200,
   "overflow": 0,
-  "h1": "Contact us",
+  "h1": "We could not find your order",
   "brokenImgs": [],
   "font": "Archivo",
   "errs": [],
@@ -23,10 +36,23 @@
  },
  {
   "vn": "mobile",
-  "p": "/about",
+  "p": "/order-placed/ORD-123456",
   "status": 200,
   "overflow": 0,
-  "h1": "About Vyra Herbals",
+  "h1": "Thank you, your order is confirmed",
+  "brokenImgs": [],
+  "font": "Archivo",
+  "errs": [
+   "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "bad": []
+ },
+ {
+  "vn": "mobile",
+  "p": "/payment-failed",
+  "status": 200,
+  "overflow": 0,
+  "h1": "Your payment did not go through",
   "brokenImgs": [],
   "font": "Archivo",
   "errs": [],
@@ -34,10 +60,10 @@
  },
  {
   "vn": "mobile",
-  "p": "/contact",
+  "p": "/shiprocket/return",
   "status": 200,
   "overflow": 0,
-  "h1": "Contact us",
+  "h1": "We could not find your order",
   "brokenImgs": [],
   "font": "Archivo",
   "errs": [],
