@@ -196,7 +196,7 @@ export const Layout = (p: LayoutProps) => {
           <link rel="icon" href="/static/img/brand/logo.png" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=5" />
+          <link rel="stylesheet" href="/static/style.css?v=6" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
@@ -328,8 +328,8 @@ export const Layout = (p: LayoutProps) => {
           <div class="toast" id="toast" role="status" aria-live="polite" />
 
           <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, api: rt.backendOrigin, env: rt.env })}</script>
-          <script src="/static/app.js?v=5" defer />
-          <script src="/static/checkout.js?v=5" defer />
+          <script src="/static/app.js?v=6" defer />
+          <script src="/static/checkout.js?v=6" defer />
         </body>
       </html>
     </>
