@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { setRuntime, runtime, type Bindings } from './env'
+import { loadSocial } from './lib/social'
 import { robotsTxt, sitemapXml, feedXml } from './seo'
 import { ReturnPage, OrderPlaced, PaymentFailed } from './pages/checkout'
 import { Home } from './pages/home'
@@ -13,6 +14,7 @@ const app = new Hono<{ Bindings: Bindings }>()
 /* Per-request runtime config + environment safety headers */
 app.use('*', async (c, next) => {
   const rt = setRuntime(c.env, new URL(c.req.url))
+  if (!/^\/(static|api)\//.test(rt.path) && !/\.[a-z0-9]+$/i.test(rt.path)) await loadSocial(c.env as any, new URL(c.req.url).origin)
   await next()
   if (!rt.indexable) c.header('X-Robots-Tag', 'noindex, nofollow')
   const ct = c.res.headers.get('content-type') || ''

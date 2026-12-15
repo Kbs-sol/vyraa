@@ -1,5 +1,6 @@
 import { raw } from 'hono/html'
-import { Layout, Icon, ProductCard, Crumbs, Stars } from '../components'
+import { runtime } from '../env'
+import { Layout, Icon, ProductCard, Crumbs, Stars, Weekly } from '../components'
 import {
   type Family, type Variant, categoryBySlug, inr, off, variantLabel, includesOf, noteLines, reviewsForFamily, families,
   isComboFamily, optionText, selectLabel, eyebrowOf, rankBadge, categories, concerns,
@@ -51,12 +52,18 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
   const inc = includesOf(p)
   const hasDetail = p.benefits.length || p.ingredients.length || p.directions.length
   const notes = noteLines(p)
-  const ld = {
-    '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: p.images, description: p.desc, sku: p.sku,
-    brand: { '@type': 'Brand', name: 'Vyra Herbals' },
-    offers: { '@type': 'Offer', priceCurrency: 'INR', price: p.price, availability: 'https://schema.org/InStock' },
-    ...(reviews.length ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: f.rating, reviewCount: reviews.length } } : {}),
-  }
+  const site0 = runtime().siteOrigin
+  const crumbItems = [{ n: 'Home', u: site0 + '/' }, { n: 'Shop', u: site0 + '/shop' }, ...(cat ? [{ n: cat.name, u: `${site0}/category/${cat.slug}` }] : []), { n: f.title, u: `${site0}/product/${p.slug}` }]
+  const ld = [
+    {
+      '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: p.images, description: p.desc, sku: p.sku,
+      brand: { '@type': 'Brand', name: 'Vyra Herbals' },
+      offers: { '@type': 'Offer', url: `${site0}/product/${p.slug}`, priceCurrency: 'INR', price: p.price, availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'Vyra Herbals' } },
+      /* AggregateRating only when real, verified reviews exist */
+      ...(reviews.length ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: f.rating, bestRating: 5, worstRating: 1, reviewCount: reviews.length } } : {}),
+    },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbItems.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.n, item: c.u })) },
+  ]
   return (
     <Layout title={`${p.name} | Vyra Herbals`} desc={p.desc.slice(0, 160)} active="shop" buybar image={p.images[0]} ld={ld}>
       <div class="wrap">
@@ -75,13 +82,14 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
                 <button type="button" data-th={i} class={i ? '' : 'is-on'} aria-label={`Image ${i + 1}`}><img src={s} alt="" width="68" height="68" /></button>
               ))}
             </div>
+            <Weekly f={f} big />
           </div>
 
           <div class="pdp__info">
             {eyebrow && <p class="pdp__eyebrow">{eyebrow}</p>}
             <h1 class="pdp__title" id="pdp-title">{f.title}</h1>
             <p class="pdp__desc" id="pdp-sub" style="font-size:13px;color:var(--muted)">{p.name}</p>
-            {f.reviewCount > 0 && <Stars rating={f.rating} count={f.reviewCount} />}
+            {f.reviewCount > 0 ? <Stars rating={f.rating} count={f.reviewCount} href="#reviews" size="lg" /> : <p class="pcard__norev">No reviews yet</p>}
             <div class="pdp__price">
               <span class="price" id="pdp-price">{inr(p.price)}</span>
               <span class="mrp" id="pdp-mrp" hidden={!(p.mrp && p.mrp > p.price)}>{p.mrp ? inr(p.mrp) : ''}</span>
@@ -163,8 +171,9 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
         </div>
 
         {reviews.length > 0 && (
-          <section class="section section--tight" aria-label="Reviews">
+          <section class="section section--tight" id="reviews" aria-label="Reviews">
             <h2 class="h2" style="margin-bottom:14px">Customer reviews <small style="font-size:15px;color:var(--muted);font-family:var(--sans)">({reviews.length})</small></h2>
+            <p class="pdp__desc" style="margin:-6px 0 14px">Average {f.rating.toFixed(1)} out of 5 from {reviews.length} customer review{reviews.length === 1 ? '' : 's'}. <a href="/testimonials" style="text-decoration:underline">Read all customer stories</a></p>
             <div class="revlist reviews-page-grid">
               {reviews.slice(0, 6).map((r) => (
                 <article class="rev"><span class="rating"><Icon n="star" />{r.rating.toFixed(1)}</span><p>{r.text}</p><b>{r.name}</b><small>{r.date}</small></article>

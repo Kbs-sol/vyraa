@@ -1479,3 +1479,24 @@ a.contact-card:hover { border-color: var(--ink); }
 .spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--ink); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+
+/* ---- ratings, variant line, weekly-orders social proof ---- */
+.rating { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; text-decoration: none; color: var(--ink-2); flex-wrap: wrap; }
+.rating b { font-weight: 700; color: var(--ink); }
+.rating small { color: var(--muted); font-size: 12px; font-weight: 500; }
+a.rating:hover small { text-decoration: underline; }
+.stars { --pct: 0%; width: 68px; height: 13px; background: linear-gradient(90deg, #e0a526 var(--pct), #d9d3c7 var(--pct)); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='13' viewBox='0 0 68 13'%3E%3Cg id='s'%3E%3Cpath d='M6.5 0l1.9 4.1 4.4.5-3.3 3 .9 4.4-3.9-2.2-3.9 2.2.9-4.4-3.3-3 4.4-.5z'/%3E%3C/g%3E%3Cuse href='%23s' x='13.5'/%3E%3Cuse href='%23s' x='27'/%3E%3Cuse href='%23s' x='40.5'/%3E%3Cuse href='%23s' x='54'/%3E%3C/svg%3E") no-repeat center / 68px 13px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='13' viewBox='0 0 68 13'%3E%3Cg id='s'%3E%3Cpath d='M6.5 0l1.9 4.1 4.4.5-3.3 3 .9 4.4-3.9-2.2-3.9 2.2.9-4.4-3.3-3 4.4-.5z'/%3E%3C/g%3E%3Cuse href='%23s' x='13.5'/%3E%3Cuse href='%23s' x='27'/%3E%3Cuse href='%23s' x='40.5'/%3E%3Cuse href='%23s' x='54'/%3E%3C/svg%3E") no-repeat center / 68px 13px; display: inline-block; flex: none; }
+.rating--lg { font-size: 14px; margin: 6px 0 2px; }
+.rating--lg small { font-size: 13px; }
+.pcard__variant { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin: 0; }
+.pcard__norev { font-size: 12px; color: var(--muted); margin: 0; }
+.weekly { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; color: var(--terra); font-weight: 500; }
+.weekly .icon { width: 14px; height: 14px; flex: none; }
+.weekly b { font-weight: 700; }
+.weekly--lg { font-size: 13.5px; margin: 12px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(183,92,52,.08); width: 100%; }
+.pcard__body > .rating, .pcard__body > .weekly { margin-top: 2px; }
+/* compact rating on cards: never wrap the review count */
+.pcard__body .rating { flex-wrap: nowrap; gap: 5px; font-size: 11.5px; white-space: nowrap; }
+.pcard__body .rating small { font-size: 11.5px; }
+.pcard__body .stars { width: 55px; height: 11px; -webkit-mask-size: 55px 11px; mask-size: 55px 11px; }
+@media (max-width: 560px) { .pcard__body .stars { width: 13px; background: #e0a526; -webkit-mask-position: left center; mask-position: left center; -webkit-mask-size: 68px 13px; mask-size: 68px 13px; } }

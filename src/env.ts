@@ -11,6 +11,9 @@ export type Bindings = {
   SITE_ORIGIN?: string
   BACKEND_ORIGIN?: string
   LEGACY_ORIGIN?: string
+  SUPABASE_URL?: string
+  SUPABASE_ANON_KEY?: string
+  SOCIAL_PROOF_LIVE?: string
 }
 
 export type RuntimeCfg = {

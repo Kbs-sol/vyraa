@@ -1,6 +1,7 @@
 import { raw } from 'hono/html'
 import type { Child } from 'hono/jsx'
 import { runtime } from './env'
+import { weeklyFor } from './lib/social'
 import {
   categories, concerns, clientCatalog, site, families, inr, off, cardVariants, pillText, rankBadge, productsIn,
   cardMode, eyebrowOf, sizeLine, optionText, selectLabel,
@@ -69,13 +70,22 @@ export const Marquee = () => {
 }
 
 /* ---------------------------------------------------------------- product card */
-export const Stars = ({ rating, count }: { rating: number; count: number }) =>
-  count ? (
-    <span class="rating">
-      <Icon n="star" />
-      {rating.toFixed(1)} <small>({count})</small>
-    </span>
-  ) : null
+export const Stars = ({ rating, count, href, size }: { rating: number; count: number; href?: string; size?: 'lg' }) => {
+  if (!count) return null
+  const label = `Rated ${rating.toFixed(1)} out of 5 from ${count} customer review${count === 1 ? '' : 's'}`
+  const inner = (
+    <>
+      <span class="stars" aria-hidden="true" style={`--pct:${Math.round((rating / 5) * 100)}%`} />
+      <b>{rating.toFixed(1)}/5</b>
+      <small>{'\u00B7'} {count} review{count === 1 ? '' : 's'}</small>
+    </>
+  )
+  return href ? <a class={`rating${size ? ' rating--lg' : ''}`} href={href} aria-label={label}>{inner}</a> : <span class={`rating${size ? ' rating--lg' : ''}`} role="img" aria-label={label}>{inner}</span>
+}
+
+export const Weekly = ({ f, big }: { f: Family; big?: boolean }) => (
+  <p class={`weekly${big ? ' weekly--lg' : ''}`}><Icon n="flame" /><span><b>{weeklyFor(f)}</b> ordered this week</span></p>
+)
 
 export const ProductCard = ({ f, eager }: { f: Family; eager?: boolean }) => {
   const cur = f.def
@@ -96,7 +106,10 @@ export const ProductCard = ({ f, eager }: { f: Family; eager?: boolean }) => {
       <div class="pcard__body">
         {eyebrow && <p class="pcard__eyebrow">{eyebrow}</p>}
         <h3 class="pcard__title"><a href={href} data-role="link">{f.title}</a></h3>
+        {sizeLine(f, cur) && <p class="pcard__variant" data-role="size">{sizeLine(f, cur)}</p>}
         <p class="pcard__sub">{f.tagline}</p>
+        {f.reviewCount > 0 ? <Stars rating={f.rating} count={f.reviewCount} href={`${href}#reviews`} /> : <p class="pcard__norev">No reviews yet</p>}
+        <Weekly f={f} />
         <div class="pcard__price">
           <span class="price" data-role="price">{inr(sp.price)}</span>
           {isDiscounted && <span class="mrp" data-role="mrp">{inr(sp.mrp!)}</span>}
@@ -196,7 +209,7 @@ export const Layout = (p: LayoutProps) => {
           <link rel="icon" href="/static/img/brand/logo.png" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=6" />
+          <link rel="stylesheet" href="/static/style.css?v=7" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
