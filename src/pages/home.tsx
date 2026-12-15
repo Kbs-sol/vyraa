@@ -15,6 +15,7 @@ const JOURNAL = [
 
 export const Home = () => {
   const kit = productBySlug('vyra-all-in-one-hair-growth-kit')!
+  const oil = productBySlug('VYRA-OIL-100')!
   const best = bestSellers().slice(0, 8)
   /* verified figures only: derived from the reviews dataset shipped with the site */
   const revAvg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : 0
@@ -22,7 +23,7 @@ export const Home = () => {
     <Layout
       title="Vyra Herbals | Truth in Every Drop"
       active="home"
-      head={<link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/hero/hero-ba-1-360.avif 360w, /static/img/hero/hero-ba-1-520.avif 520w, /static/img/hero/hero-ba-1-760.avif 760w, /static/img/hero/hero-ba-1-1040.avif 1040w" imagesizes="(min-width: 880px) 280px, 46vw" fetchpriority="high" />}
+      head={<><link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/hero/hero-ba-1-360.avif 360w, /static/img/hero/hero-ba-1-520.avif 520w, /static/img/hero/hero-ba-1-760.avif 760w, /static/img/hero/hero-ba-1-1040.avif 1040w" imagesizes="(min-width: 880px) 280px, 46vw" fetchpriority="high" /><link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/hero/hero-ba-2-360.avif 360w, /static/img/hero/hero-ba-2-520.avif 520w, /static/img/hero/hero-ba-2-760.avif 760w, /static/img/hero/hero-ba-2-1040.avif 1040w" imagesizes="(min-width: 880px) 280px, 46vw" fetchpriority="high" /></>}
       ld={[
         { '@context': 'https://schema.org', '@type': 'Organization', name: 'Vyra Herbals', url: 'https://www.vyraherbals.com/', logo: 'https://www.vyraherbals.com/static/img/brand/logo.png', sameAs: [site.instagram, site.youtube] },
         { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vyra Herbals', url: 'https://www.vyraherbals.com/', potentialAction: { '@type': 'SearchAction', target: 'https://www.vyraherbals.com/search?q={search_term_string}', 'query-input': 'required name=search_term_string' } },
@@ -49,7 +50,7 @@ export const Home = () => {
             Truth in <em>every drop.</em>
           </h1>
           <p class="hero-unified__sub">
-            Real customer transformations powered by our 3-step traditional botanical hair routine.
+            Real customer transformations from our 3-step botanical hair routine. <a href="/routine" class="hero-unified__link">See the 12-week routine</a>
           </p>
         </div>
 
@@ -57,10 +58,10 @@ export const Home = () => {
         <div class="proof-combo-unit" id="proof-combo-unit">
           {/* Top Banner inside Unit */}
           <div class="unit-header">
-            <div class="unit-header__badge">
+            <a class="unit-header__badge" href="/routine" aria-label="See the 12-week routine">
               <span class="pulse-dot"></span>
-              <b>PROVEN RESULTS ROUTINE</b>
-            </div>
+              <b>12-WEEK ROUTINE</b> <Icon n="arrow" />
+            </a>
             <div class="unit-header__savings">
               Save <b>{off(kit)}%</b> on the Complete Kit
             </div>
@@ -68,26 +69,23 @@ export const Home = () => {
 
           <div class="unit-body">
             {/* Visual Half: Interactive Before/After Viewer */}
-            <div class="unit-proof" data-zoom="/static/img/hero/hero-ba-2-1040.webp">
+            <div class="unit-proof">
               <div class="unit-proof__images">
-                <div class="proof-panel proof-panel--before">
+                <div class="proof-panel proof-panel--before" data-zoom="/static/img/hero/hero-ba-1-1040.webp" role="button" tabindex="0" aria-label="View the first transformation photo full size">
                   <picture>
                     <source type="image/avif" srcset="/static/img/hero/hero-ba-1-360.avif 360w, /static/img/hero/hero-ba-1-520.avif 520w, /static/img/hero/hero-ba-1-760.avif 760w, /static/img/hero/hero-ba-1-1040.avif 1040w" sizes="(min-width: 880px) 280px, 46vw" />
-                    <img src="/static/img/hero/hero-ba-1-520.webp" srcset="/static/img/hero/hero-ba-1-360.webp 360w, /static/img/hero/hero-ba-1-520.webp 520w, /static/img/hero/hero-ba-1-760.webp 760w, /static/img/hero/hero-ba-1-1040.webp 1040w" sizes="(min-width: 880px) 280px, 46vw" alt="Customer hair fall and thinning before using Vyra" width="520" height="520" decoding="async" fetchpriority="high" />
+                    <img src="/static/img/hero/hero-ba-1-520.webp" srcset="/static/img/hero/hero-ba-1-360.webp 360w, /static/img/hero/hero-ba-1-520.webp 520w, /static/img/hero/hero-ba-1-760.webp 760w, /static/img/hero/hero-ba-1-1040.webp 1040w" sizes="(min-width: 880px) 280px, 46vw" alt="Customer before and after: hair fall and thinning improved with the Vyra routine" width="520" height="520" decoding="async" fetchpriority="high" />
                   </picture>
-                  <span class="proof-pill proof-pill--before">BEFORE</span>
                 </div>
-                <div class="proof-panel proof-panel--after">
+                <div class="proof-panel proof-panel--after" data-zoom="/static/img/hero/hero-ba-2-1040.webp" role="button" tabindex="0" aria-label="View the second transformation photo full size">
                   <picture>
                     <source type="image/avif" srcset="/static/img/hero/hero-ba-2-360.avif 360w, /static/img/hero/hero-ba-2-520.avif 520w, /static/img/hero/hero-ba-2-760.avif 760w, /static/img/hero/hero-ba-2-1040.avif 1040w" sizes="(min-width: 880px) 280px, 46vw" />
-                    <img src="/static/img/hero/hero-ba-2-520.webp" srcset="/static/img/hero/hero-ba-2-360.webp 360w, /static/img/hero/hero-ba-2-520.webp 520w, /static/img/hero/hero-ba-2-760.webp 760w, /static/img/hero/hero-ba-2-1040.webp 1040w" sizes="(min-width: 880px) 280px, 46vw" alt="Visible new hair growth and density after using Vyra" width="520" height="520" decoding="async" loading="lazy" />
+                    <img src="/static/img/hero/hero-ba-2-520.webp" srcset="/static/img/hero/hero-ba-2-360.webp 360w, /static/img/hero/hero-ba-2-520.webp 520w, /static/img/hero/hero-ba-2-760.webp 760w, /static/img/hero/hero-ba-2-1040.webp 1040w" sizes="(min-width: 880px) 280px, 46vw" alt="Customer before and after: visible new growth and density with the Vyra routine" width="520" height="520" decoding="async" loading="eager" fetchpriority="high" />
                   </picture>
-                  <span class="proof-pill proof-pill--after">AFTER</span>
-                  <span class="proof-weeks" aria-label="Result after 8 weeks of use"><b>8</b> weeks</span>
                 </div>
               </div>
               <div class="unit-proof__caption">
-                <span class="unit-proof__quote">★★★★★ "Visible hair regrowth & fall control in 60 days"</span>
+                <span class="unit-proof__quote">★★★★★ "Visible hair regrowth & fall control in 12 weeks"</span>
                 <span class="unit-proof__hint"><span class="hint-t">Tap to zoom results</span><span class="hint-d">View full results</span> <Icon n="arrow" /></span>
               </div>
             </div>
@@ -115,6 +113,7 @@ export const Home = () => {
                     Buy now
                   </a>
                 </div>
+                <a class="unit-combo__alt" href="/product/VYRA-OIL-100">New to Vyra? Start with Hair Oil &mdash; {inr(oil.price)} <Icon n="arrow" /></a>
                 <div class="unit-combo__trust-badges">
                   <span><Icon n="truck" /> Free India Delivery</span>
                   <span><Icon n="leaf" /> 100% Herbal</span>
@@ -143,7 +142,7 @@ export const Home = () => {
       <section class="section concerns" aria-labelledby="concern-title">
         <div class="wrap">
           <SectionHead eyebrow="Targeted care" title="Shop by Concern" more={{ href: '/concerns', label: 'View all Concerns' }} />
-          <div class="concerns__grid reveal">
+          <div class="concerns__grid">
             {concerns.map((c) => (
               <a class="concern" href={`/concern/${c.slug}`}>
                 <img src={c.image} alt={c.name} width="360" height="400" loading="lazy" />
@@ -164,7 +163,11 @@ export const Home = () => {
       <section class="section" aria-labelledby="best-title">
         <div class="wrap">
           <SectionHead eyebrow="Most loved" title="Best Sellers" more={{ href: '/best-sellers', label: 'View all' }} />
-          <div class="rail">{best.map((f, i) => (<ProductCard f={f} eager={i < 2} />))}</div>
+          <div class="rail-wrap" data-rail-wrap>
+            <button type="button" class="rail-arrow rail-arrow--prev" data-rail-prev aria-label="Previous products"><Icon n="arrow" /></button>
+            <div class="rail">{best.map((f, i) => (<ProductCard f={f} eager={i < 2} />))}</div>
+            <button type="button" class="rail-arrow rail-arrow--next" data-rail-next aria-label="Next products"><Icon n="arrow" /></button>
+          </div>
           <div class="center-cta"><a class="btn btn--outline" href="/shop">Browse all {families.length} products</a></div>
         </div>
       </section>
@@ -172,7 +175,7 @@ export const Home = () => {
       {/* 6. customer transformation gallery (community proof) */}
       <section class="section ba" aria-labelledby="ba-title">
         <div class="wrap">
-          <SectionHead eyebrow="Real transformations" title="Customer Growth Gallery" sub="Photos shared by our community after 60 to 90 days of consistent herbal ritual." more={{ href: '/testimonials', label: 'See more stories' }} />
+          <SectionHead eyebrow="Real transformations" title="Customer Growth Gallery" sub="Photos shared by our community after about 12 weeks of consistent herbal ritual." more={{ href: '/testimonials', label: 'See more stories' }} />
           <div class="ba__rail" id="ba-rail">
             {beforeAfter.map((src, i) => (
               <figure class="ba__item" data-zoom={src}>
@@ -205,7 +208,7 @@ export const Home = () => {
         <section class="section making" aria-labelledby="making-title">
           <div class="wrap making__grid">
             <div class="making__frame" id="making-frame">
-              <img src={site.makingVideoPoster || '/static/img/p/mask-powder-2.webp'} alt="Hand-blending herbs in Mandamarri" width="640" height="400" loading="lazy" />
+              <img src={site.makingVideoPoster || '/static/img/p/mask-powder-2.webp'} alt="Hand-blending herbs in Telangana" width="640" height="400" loading="lazy" />
               <button type="button" class="making__play" data-play-making={site.makingVideo} aria-label="Play the making video"><Icon n="play" fill /></button>
             </div>
             <div>
@@ -214,7 +217,7 @@ export const Home = () => {
               <ol class="making__steps">
                 <li><div><b>Sourcing herbs</b><span>Amla, bhringraj, rosemary, hibiscus and curry leaves, selected and dried.</span></div></li>
                 <li><div><b>Slow infusion</b><span>Herbs are steeped into pure coconut oil, not rushed.</span></div></li>
-                <li><div><b>Hand-blended batches</b><span>Small batches, mixed by hand in Mandamarri.</span></div></li>
+                <li><div><b>Hand-blended batches</b><span>Small batches, mixed by hand in Telangana, India.</span></div></li>
                 <li><div><b>Checked and packed</b><span>Quality-checked under ISO 9001:2015 and GMP, then shipped free.</span></div></li>
               </ol>
             </div>
@@ -231,8 +234,8 @@ export const Home = () => {
           </div>
           <ol class="promises">
             <li class="promise"><span class="promise__n">01</span><h3>100% natural</h3><p>Traditional herbs and pure coconut oil. No sulphates, parabens or harsh chemicals.</p></li>
-            <li class="promise"><span class="promise__n">02</span><h3>Handmade in small batches</h3><p>Every bottle is blended by hand in Mandamarri, Telangana.</p></li>
-            <li class="promise"><span class="promise__n">03</span><h3>Honest results</h3><p>Visible change takes steady use, around 8 weeks. We say so up front.</p></li>
+            <li class="promise"><span class="promise__n">02</span><h3>Handmade in small batches</h3><p>Every bottle is blended by hand in Telangana, India.</p></li>
+            <li class="promise"><span class="promise__n">03</span><h3>Honest results</h3><p>Visible change takes steady use, around 12 weeks (90 days). We say so up front.</p></li>
             <li class="promise"><span class="promise__n">04</span><h3>Free shipping</h3><p>Delivered across India with trusted partners at no extra cost.</p></li>
           </ol>
         </div>
@@ -244,13 +247,13 @@ export const Home = () => {
           <div style="display:grid;gap:16px">
             <div class="eyebrow">Meet our founder</div>
             <blockquote class="founder__quote" style="margin:0">{'\u201C'}I decided to take matters into my own hands and started <em>experimenting with natural ingredients</em> at home.{'\u201D'}</blockquote>
-            <p>Sahera Banu began by blending hair care in her own kitchen in Mandamarri and sharing it with friends. Those early bottles grew into Vyra Herbals, now trusted by more than 3000 happy customers.</p>
+            <p>Sahera Banu began by blending hair care in her own kitchen in Telangana and sharing it with friends. Those early bottles grew into Vyra Herbals, now trusted by more than 3000 happy customers.</p>
             <div class="founder__sig"><b>Sahera Banu</b><span>Founder, Vyra Herbals</span></div>
             <div class="eyebrow" style="margin-top:6px">Our journey</div>
             <ul class="journey">
               <li><b>The kitchen</b><span>First herbal blends made at home.</span></li>
               <li><b>Shared with friends</b><span>Word of mouth turns into repeat orders.</span></li>
-              <li><b>Vyra Herbals</b><span>A small workshop in Mandamarri, Telangana.</span></li>
+              <li><b>Vyra Herbals</b><span>A small workshop in Telangana, India.</span></li>
               <li><b>Certified</b><span>ISO 9001:2015 and GMP certification.</span></li>
               <li><b>Across India</b><span>Free shipping, plus Amazon, Flipkart and Meesho.</span></li>
             </ul>

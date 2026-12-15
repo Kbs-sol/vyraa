@@ -1,7 +1,7 @@
 import { Layout, Icon, ProductCard, Crumbs, SectionHead, Marquee, RitualBanner, countIn } from '../components'
 import {
   categories, concerns, families, bestSellers, newLaunches, sortFamilies, searchFamilies, beforeAfter, testimonials, reviews, site, familyOfSlug,
-  type Family, type SortKey, type Category, type Concern, inr,
+  type Family, type SortKey, type Category, type Concern, inr, productsIn,
 } from '../lib/catalog'
 
 const SORTS: [SortKey, string][] = [['featured', 'Featured'], ['best', 'Best selling'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['rating', 'Top rated']]
@@ -27,7 +27,7 @@ export const Shop = ({ sort }: { sort: SortKey }) => (
       <header class="page-head">
         <Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Shop' }]} />
         <h1 class="h2">Shop the collection</h1>
-        <p class="section__sub">{families.length} herbal products, hand-blended in Mandamarri. Free shipping across India.</p>
+        <p class="section__sub">{families.length} herbal products, hand-blended in Telangana, India. Free shipping across India.</p>
       </header>
       <Chips />
       <div class="toolbar"><span>{families.length} products</span><Sort cur={sort} /></div>
@@ -57,16 +57,29 @@ export const CategoryPage = ({ c, sort }: { c: Category; sort: SortKey }) => {
 }
 
 export const CategoriesPage = () => (
-  <Layout title="Categories | Vyra Herbals" active="categories">
+  <Layout title="Shop by Category | Vyra Herbals" desc="Browse Vyra Herbals by category: hair oil, shampoo, combos, kits, masks and herbs, combs and tools. Prices, sizes and what each one is for." active="categories">
     <div class="wrap">
-      <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Categories' }]} /><h1 class="h2">Shop by category</h1></header>
-      <div class="cat-tiles">
-        {categories.map((c) => (
-          <a class="cat-tile" href={`/category/${c.slug}`}><img src={c.image} alt="" loading="lazy" width="400" height="400" /><span>{c.name}<small>{countIn(c.slug)} {countIn(c.slug) === 1 ? 'product' : 'products'}</small></span></a>
-        ))}
+      <header class="page-head">
+        <Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Categories' }]} />
+        <h1 class="h2">Shop by category</h1>
+        <p class="section__sub">Six ways to build your routine. Pick a category to see every size and pack.</p>
+      </header>
+      <div class="catgrid">
+        {categories.map((c) => {
+          const list = productsIn(c.slug)
+          const min = Math.min(...list.map((f) => f.minPrice))
+          return (
+            <a class="catcard" href={`/category/${c.slug}`}>
+              <img class="catcard__img" src={c.image} alt={`${c.name} by Vyra Herbals`} loading="lazy" width="400" height="300" />
+              <span class="catcard__body">
+                <h2>{c.name}</h2>
+                <p>{c.blurb}</p>
+                <span class="catcard__meta"><span>{list.length} {list.length === 1 ? 'product' : 'products'} &middot; from {inr(min)}</span><Icon n="arrow" /></span>
+              </span>
+            </a>
+          )
+        })}
       </div>
-      <h2 class="h2" style="margin:36px 0 14px">Or shop by concern</h2>
-      <div class="concerns__grid">{concerns.map((c) => <ConcernTile c={c} />)}</div>
     </div>
   </Layout>
 )

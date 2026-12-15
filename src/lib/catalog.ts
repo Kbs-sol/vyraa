@@ -74,7 +74,7 @@ export const concerns: Concern[] = [
     lines: ['Hair', 'Growth'],
     image: '/static/img/concern/hair-growth.webp',
     intro: 'Support visible thickness with scalp circulation, rosemary and gentle, consistent care.',
-    tip: 'Hair grows about 1.25 cm a month. Oil massage improves scalp circulation. Expect visible thickness in 3 to 4 months of steady use.',
+    tip: 'Hair grows about 1.25 cm a month. Oil massage improves scalp circulation. Expect visible thickness in about 12 weeks of steady use.',
     families: ['hair-growth-kit', 'rosemary', 'hair-oil', 'scalp-massager', 'all-in-one-kit', 'oil-shampoo-combo', 'mask-powder'],
   },
   {
@@ -361,6 +361,7 @@ export const rankBadge = (f: Family): string => {
   const d = off(f.def.product)
   return d >= 50 ? d + '% off' : ''
 }
+export const isBestSeller = (f: Family) => bestSellers().slice(0, 4).some((x) => x.id === f.id)
 export const productsIn = (cat: string) => families.filter((f) => f.category === cat)
 
 /* ------------------------------------------------------------------ */

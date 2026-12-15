@@ -169,13 +169,31 @@
 
   /* ------------------------------------------------------------ card variant switching */
   function applyVariant(card, d, sku) {
-    var price = $('[data-role=price]', card), mrp = $('[data-role=mrp]', card), img = $('[data-role=img]', card), size = $('[data-role=size]', card);
-    if (price) price.textContent = inr(+d.price);
-    if (mrp) { if (d.mrp && +d.mrp > +d.price) { mrp.textContent = inr(+d.mrp); mrp.hidden = false; } else mrp.hidden = true; }
+    var price = $('[data-role=price]', card), mrp = $('[data-role=mrp]', card), img = $('[data-role=img]', card), size = $('[data-role=size]', card), off = $('[data-role=off]', card);
+    var p = +d.price, m = +d.mrp || 0;
+    if (price) price.textContent = inr(p);
+    if (mrp) { if (m > p) { mrp.textContent = inr(m); mrp.hidden = false; } else mrp.hidden = true; }
+    if (off) { var pc = m > p ? Math.round((m - p) / m * 100) : 0; off.textContent = pc + '% OFF'; off.hidden = !pc; }
     if (img && d.img) img.src = d.img;
     if (size && d.size != null) size.textContent = d.size;
     $$('[data-role=link]', card).forEach(function (a) { a.href = d.href; });
     var addBtn = $('[data-role=add]', card); if (addBtn) addBtn.setAttribute('data-add', sku);
+  }
+  /* card option buttons (size / pack / oil / shampoo): pick the variant whose attrs match, keep other axes when possible */
+  function pickOption(btn) {
+    var card = btn.closest('.pcard'); if (!card || !card.dataset.v) return;
+    var list = JSON.parse(card.dataset.v), sel = JSON.parse(card.dataset.sel || '{}');
+    sel[btn.dataset.vaxis] = btn.dataset.vval;
+    function match(a) { return Object.keys(sel).every(function (k) { return a[k] === sel[k]; }); }
+    var v = list.filter(function (x) { return match(x.a); })[0];
+    if (!v) { v = list.filter(function (x) { return x.a[btn.dataset.vaxis] === btn.dataset.vval; })[0]; if (!v) return; sel = JSON.parse(JSON.stringify(v.a)); }
+    card.dataset.sel = JSON.stringify(sel);
+    $$('.vopt', card).forEach(function (b) {
+      var on = sel[b.dataset.vaxis] === b.dataset.vval; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var want = JSON.parse(JSON.stringify(sel)); want[b.dataset.vaxis] = b.dataset.vval;
+      b.disabled = !list.some(function (x) { return Object.keys(want).every(function (k) { return x.a[k] === want[k]; }); });
+    });
+    applyVariant(card, { price: v.p, mrp: v.m, img: v.i, href: v.u }, v.s);
   }
 
   /* ------------------------------------------------------------ search suggestions */
@@ -339,6 +357,16 @@
       }, { passive: true });
     });
   }
+  function initRailArrows() {
+    $$('[data-rail-wrap]').forEach(function (w) {
+      var rail = $('.rail', w), prev = $('[data-rail-prev]', w), next = $('[data-rail-next]', w); if (!rail || !prev || !next) return;
+      function step() { var c = rail.firstElementChild; return c ? c.getBoundingClientRect().width + 12 : 260; }
+      function chk() { prev.disabled = rail.scrollLeft < 4; next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4; }
+      prev.addEventListener('click', function () { rail.scrollBy({ left: -step() * 2, behavior: 'smooth' }); });
+      next.addEventListener('click', function () { rail.scrollBy({ left: step() * 2, behavior: 'smooth' }); });
+      rail.addEventListener('scroll', chk, { passive: true }); window.addEventListener('resize', chk); chk();
+    });
+  }
   function initReveal() {
     var els = $$('.reveal'); if (!els.length) return;
     if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return; }
@@ -388,6 +416,7 @@
     var rm = t.closest('[data-rm]'); if (rm) { setQty(rm.dataset.rm, 0); return; }
     if (t.closest('[data-checkout]')) { checkout(); return; }
     if (t.closest('[data-coupon-remove]')) { removeCoupon(); return; }
+    var vo = t.closest('.pcard .vopt'); if (vo) { e.preventDefault(); if (!vo.disabled) pickOption(vo); return; }
     var pill = t.closest('.pcard .pill[data-sku]');
     if (pill) {
       var card = pill.closest('.pcard');
@@ -476,5 +505,5 @@
     });
   }
 
-  load(); render(); initSearch(); initChrome(); initReviewFilter(); initPdp(); initDots(); initReveal(); initTabs(); initDenseHero(); initContact();
+  load(); render(); initSearch(); initChrome(); initReviewFilter(); initPdp(); initDots(); initRailArrows(); initReveal(); initTabs(); initDenseHero(); initContact();
 })();

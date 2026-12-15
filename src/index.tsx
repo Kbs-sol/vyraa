@@ -8,7 +8,7 @@ import { ReturnPage, OrderPlaced, PaymentFailed } from './pages/checkout'
 import { Home } from './pages/home'
 import { ProductPage, NotFound } from './pages/product'
 import { Shop, CategoryPage, CategoriesPage, ConcernsPage, ConcernPage, Search, BestSellers, ReviewsPage, TrackOrder } from './pages/lists'
-import { PrivacyPolicy, Terms, ShippingPolicy, RefundPolicy, Faqs, About, Contact, BlogList, BlogPost, blogBySlug } from './pages/content'
+import { PrivacyPolicy, Terms, ShippingPolicy, RefundPolicy, Faqs, RoutinePage, About, Contact, BlogList, BlogPost, blogBySlug } from './pages/content'
 import { familyOfSlug, productBySlug, categoryBySlug, concernBySlug, site, type SortKey } from './lib/catalog'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -100,6 +100,7 @@ app.get('/track-order', (c) => c.html(<TrackOrder />))
 
 /* Content + legal pages (server-rendered, static data, edge cached) */
 app.get('/about', (c) => c.html(<About />))
+app.get('/routine', (c) => c.html(<RoutinePage />))
 app.get('/faqs', (c) => c.html(<Faqs />))
 app.get('/faq', (c) => c.redirect('/faqs', 301))
 app.get('/contact', (c) => c.html(<Contact />))

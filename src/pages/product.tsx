@@ -1,10 +1,20 @@
 import { raw } from 'hono/html'
+import ingredientsJson from '../data/ingredients.json'
 import { runtime } from '../env'
 import { Layout, Icon, ProductCard, Crumbs, Stars, Weekly } from '../components'
+import { KitRoutine } from './content'
+import { KIT_FAMILIES } from '../data/routine'
 import {
   type Family, type Variant, categoryBySlug, inr, off, variantLabel, includesOf, noteLines, reviewsForFamily, families,
-  isComboFamily, optionText, selectLabel, eyebrowOf, rankBadge, categories, concerns,
+  isComboFamily, optionText, selectLabel, eyebrowOf, categories, concerns,
 } from '../lib/catalog'
+
+type Ing = { n: string; d: string; i: string }
+const INGREDIENTS = ingredientsJson as unknown as Record<string, Ing[]>
+const ingredientsFor = (f: Family): Ing[] => {
+  for (const v of f.variants) { const L = INGREDIENTS[v.slug]; if (L?.length) return L }
+  return []
+}
 
 const jsonSafe = (o: unknown) => raw(JSON.stringify(o).replace(/</g, '\\u003c'))
 
@@ -38,7 +48,6 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
   const reviews = reviewsForFamily(f)
   const related = families.filter((x) => x.id !== f.id && (x.category === f.category || x.category === 'hair-oil' || x.category === 'shampoo')).slice(0, 4)
   const concernsFor = concerns.filter((c) => c.families.includes(f.id))
-  const badge = rankBadge(f)
   const eyebrow = eyebrowOf(f)
   const data = {
     title: f.title,
@@ -50,6 +59,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
     })),
   }
   const inc = includesOf(p)
+  const ings = ingredientsFor(f)
   const hasDetail = p.benefits.length || p.ingredients.length || p.directions.length
   const notes = noteLines(p)
   const site0 = runtime().siteOrigin
@@ -75,7 +85,6 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
                 <div class="gallery__slide"><img src={s} alt={`${p.name} - image ${i + 1}`} width="800" height="800" loading={i ? 'lazy' : 'eager'} /></div>
               ))}
             </div>
-            {badge && <span class={`pcard__badge gallery__badge${badge === 'New' ? ' pcard__badge--new' : ''}`}>{badge}</span>}
             <span class="gallery__count" id="gallery-count">1 / {p.images.length}</span>
             {p.images.length > 1 && <span class="gallery__hint" id="gallery-hint" aria-hidden="true"><Icon n="arrow" /> Swipe</span>}
             <div class="thumbs" id="thumbs">
@@ -135,7 +144,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
             </div>
 
             <div class="specs" aria-label="Product facts">
-              <div><small>Made in</small><b>Mandamarri, Telangana</b></div>
+              <div><small>Made in</small><b>Telangana, India</b></div>
               <div><small>Method</small><b>Hand-blended, small batch</b></div>
               <div><small>Free of</small><b>Sulphates and parabens</b></div>
             </div>
@@ -154,7 +163,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
                 <details open={!hasDetail}>
                   <summary>Notes and advice<Icon n="chev" /></summary>
                   <div class="acc__body">
-                    {notes.length > 0 ? <ul>{notes.map((n) => <li>{n}</li>)}</ul> : <p>Each product ships with its own ingredient declaration and directions. Results vary from person to person; consistent use over 3 to 4 months is recommended.</p>}
+                    {notes.length > 0 ? <ul>{notes.map((n) => <li>{n}</li>)}</ul> : <p>Each product ships with its own ingredient declaration and directions. Results vary from person to person; consistent use over 12 weeks is recommended.</p>}
                   </div>
                 </details>
               )}
@@ -170,6 +179,29 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
             )}
           </div>
         </div>
+
+        {ings.length > 0 && (
+          <section class="section section--tight ingr" id="ingredients" aria-labelledby="ingr-title">
+            <h2 class="h2" id="ingr-title">What is in it</h2>
+            <p class="pdp__desc ingr__sub">Every ingredient is chosen from nature, with a clear job to do. No harsh chemicals.</p>
+            <ul class="ingr__grid">
+              {ings.map((x, i) => (
+                <li class="ingr__card">
+                  <img src={x.i} alt={`${x.n} used in Vyra Herbals`} width="160" height="160" loading="lazy" decoding="async" />
+                  <div><h3>{x.n}</h3><p>{x.d}</p></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {KIT_FAMILIES.includes(f.id) && (
+          <section class="section section--tight kit-routine" id="routine" aria-labelledby="kr-title">
+            <h2 class="h2" id="kr-title">How to use this kit</h2>
+            <p class="pdp__desc">A simple weekly routine. Follow it for 12 weeks (90 days). <a href="/routine" style="text-decoration:underline">See the full 12-week plan</a></p>
+            <KitRoutine />
+          </section>
+        )}
 
         {reviews.length > 0 && (
           <section class="section section--tight" id="reviews" aria-label="Reviews">

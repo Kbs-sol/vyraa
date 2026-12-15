@@ -1,8 +1,9 @@
 import { raw } from 'hono/html'
 import { Layout, Icon, Crumbs, SectionHead, ProductCard } from '../components'
-import { site, bestSellers } from '../lib/catalog'
+import { site, bestSellers, productBySlug, inr } from '../lib/catalog'
 import { runtime } from '../env'
 import blogsJson from '../data/blogs.json'
+import { KIT_ROUTINE, WEEKS } from '../data/routine'
 
 /* ------------------------------------------------------------------ shared */
 export type Blog = {
@@ -214,7 +215,7 @@ export const About = () => {
   const o = runtime().siteOrigin
   const ld = { '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Vyra Herbals', url: o + '/about', mainEntity: { '@type': 'Organization', name: 'Vyra Herbals', url: o, founder: { '@type': 'Person', name: 'Sahera Banu' } } }
   return (
-    <Doc title="About Us" h1="About Vyra Herbals" desc="Vyra Herbals makes 100% natural, handmade herbal hair care in Mandamarri, Telangana. Meet founder Sahera Banu and learn why we say Truth in Every Drop." path="/about" ld={ld} active="about"
+    <Doc title="About Us" h1="About Vyra Herbals" desc="Vyra Herbals makes 100% natural, handmade herbal hair care in Telangana, India. Meet founder Sahera Banu and learn why we say Truth in Every Drop." path="/about" ld={ld} active="about"
       intro="Truth in every drop. Herbal hair care, handmade in small batches and made to be honest.">
       <div class="about-hero">
         <img src="/static/img/brand/founder.webp" alt="Sahera Banu, founder of Vyra Herbals" width="420" height="460" loading="eager" />
@@ -357,5 +358,44 @@ export const BlogPost = ({ b }: { b: Blog }) => {
         <SupportStrip />
       </div>
     </Layout>
+  )
+}
+
+
+/* ------------------------------------------------------------------ 12-week routine */
+export const KitRoutine = () => (
+  <>
+    <ul class="routine-need" aria-label="What you need">{KIT_ROUTINE.needs.map((n) => <li>{n}</li>)}</ul>
+    <ol class="routine-steps">{KIT_ROUTINE.steps.map((x) => (<li><h3>{x.h}</h3><p>{x.p}</p></li>))}</ol>
+    <p class="routine-note"><b>Tip:</b> {KIT_ROUTINE.tip}</p>
+  </>
+)
+
+export const RoutinePage = () => {
+  const o = runtime().siteOrigin
+  const kit = productBySlug('vyra-healthy-hair-kit') || productBySlug('vyra-all-in-one-hair-growth-kit')
+  const oil = productBySlug('VYRA-OIL-100')
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'HowTo', name: 'Vyra 12-week herbal hair routine',
+    description: 'A weekly mask, oil and shampoo routine, followed for 12 weeks (90 days).',
+    totalTime: 'P84D', supply: KIT_ROUTINE.needs.map((n) => ({ '@type': 'HowToSupply', name: n })),
+    step: KIT_ROUTINE.steps.map((x, i) => ({ '@type': 'HowToStep', position: i + 1, name: x.h, text: x.p, url: o + '/routine#step-' + (i + 1) })),
+  }
+  return (
+    <Doc title="12-Week Hair Routine" h1="The 12-week routine" path="/routine" active="routine" ld={ld}
+      desc="Vyra's 12-week herbal hair routine: weekly hair mask, scalp oil and mild shampoo. Simple steps, 90 days, consistent results."
+      intro="Hair grows slowly. Give any routine 12 weeks (90 days) before you judge it. Here is exactly what to do each week.">
+      <h2>What 12 weeks looks like</h2>
+      <div class="routine-weeks">{WEEKS.map((w) => (<div><h3>{w.h}</h3><p>{w.p}</p></div>))}</div>
+      <h2>Your weekly routine</h2>
+      <KitRoutine />
+      <h2>Start your 12 weeks</h2>
+      <p>The kit has everything in one box. If you would rather start small, begin with the hair oil and add the rest as you go.</p>
+      <p style="display:flex;flex-wrap:wrap;gap:10px">
+        {kit && <a class="btn" href={`/product/${kit.slug}`}>See the kit {kit.price ? `- ${inr(kit.price)}` : ''}</a>}
+        {oil && <a class="btn btn--outline" href="/product/VYRA-OIL-100">Start with Hair Oil - {inr(oil.price)}</a>}
+      </p>
+      <p class="doc__meta">Results vary from person to person. This is general hair care guidance, not medical advice.</p>
+    </Doc>
   )
 }

@@ -18,7 +18,7 @@ export function sitemapXml(rt: RuntimeCfg): string {
   const urls: [string, string, string][] = [
     [o + '/', 'daily', '1.0'], [o + '/shop', 'daily', '0.9'], [o + '/categories', 'weekly', '0.8'], [o + '/concerns', 'weekly', '0.8'],
     [o + '/best-sellers', 'weekly', '0.8'], [o + '/testimonials', 'weekly', '0.7'],
-    [o + '/about', 'monthly', '0.9'], [o + '/contact', 'monthly', '0.7'], [o + '/faqs', 'monthly', '0.8'], [o + '/blogs', 'weekly', '0.9'],
+    [o + '/about', 'monthly', '0.9'], [o + '/contact', 'monthly', '0.7'], [o + '/faqs', 'monthly', '0.8'], [o + '/routine', 'monthly', '0.8'], [o + '/blogs', 'weekly', '0.9'],
     [o + '/privacy-policy', 'yearly', '0.3'], [o + '/terms-conditions', 'yearly', '0.3'], [o + '/shipping-policy', 'yearly', '0.4'], [o + '/refund-policy', 'yearly', '0.4'],
     ...(blogsJson as { slug: string; support: boolean }[]).filter((b) => !b.support).map((b): [string, string, string] => [`${o}/blogs/${b.slug}`, 'monthly', '0.7']),
     ...categories.map((c): [string, string, string] => [`${o}/category/${c.slug}`, 'weekly', '0.8']),

@@ -3,9 +3,9 @@ import type { Child } from 'hono/jsx'
 import { runtime } from './env'
 import { weeklyFor } from './lib/social'
 import {
-  categories, concerns, clientCatalog, site, families, inr, off, cardVariants, pillText, rankBadge, productsIn,
-  cardMode, eyebrowOf, sizeLine, optionText, selectLabel,
-  type Family,
+  categories, concerns, clientCatalog, site, families, inr, off, productsIn,
+  eyebrowOf, isBestSeller,
+  type Family, type Variant,
 } from './lib/catalog'
 
 /* ---------------------------------------------------------------- icons */
@@ -83,40 +83,71 @@ export const Stars = ({ rating, count, href, size }: { rating: number; count: nu
   return href ? <a class={`rating${size ? ' rating--lg' : ''}`} href={href} aria-label={label}>{inner}</a> : <span class={`rating${size ? ' rating--lg' : ''}`} role="img" aria-label={label}>{inner}</span>
 }
 
-export const Weekly = ({ f, big }: { f: Family; big?: boolean }) => (
-  <p class={`weekly${big ? ' weekly--lg' : ''}`}><Icon n="flame" /><span><b>{weeklyFor(f)}</b> ordered this week</span></p>
-)
+export const Weekly = ({ f, big }: { f: Family; big?: boolean }) =>
+  f.reviewCount > 0 ? (
+    <p class={`weekly${big ? ' weekly--lg' : ''}`}><Icon n="flame" /><span><b>{weeklyFor(f)}</b> ordered this week</span></p>
+  ) : null
+
+/** One selector row per axis (size, pack, oil, shampoo...). Pills that do not exist for the current pick are disabled. */
+const VariantRows = ({ f, cur }: { f: Family; cur: Variant }) => {
+  if (f.variants.length < 2) return null
+  const axes = f.axes.filter((a) => new Set(f.variants.map((v) => v.attrs[a.key])).size > 1)
+  const short = (l: string) => l.replace('Hair oil', 'Oil')
+  return (
+    <div class="vopts">
+      {axes.map((a) => (
+        <div class="vopts__row" role="group" aria-label={`${short(a.label)} option`}>
+          {axes.length > 1 && a.key !== 'pack' && a.key !== 'size' ? <span class="vopts__l">{short(a.label)}</span> : null}
+          {a.values.map((val) => {
+            const want = { ...cur.attrs, [a.key]: val }
+            const ok = f.variants.some((v) => Object.keys(want).every((k) => v.attrs[k] === want[k]))
+            const on = cur.attrs[a.key] === val
+            return (
+              <button type="button" class={`vopt${on ? ' is-on' : ''}`} data-vaxis={a.key} data-vval={val} aria-pressed={on ? 'true' : 'false'} disabled={!ok}>
+                {val.replace(/ ml$/, ' ml')}
+              </button>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export const ProductCard = ({ f, eager }: { f: Family; eager?: boolean }) => {
   const cur = f.def
   const sp = cur.product
-  const badge = rankBadge(f)
   const href = `/product/${cur.slug}`
   const eyebrow = eyebrowOf(f)
-  const isDiscounted = sp.mrp && sp.mrp > sp.price
-  const discountPercent = isDiscounted ? Math.round(((sp.mrp! - sp.price) / sp.mrp!) * 100) : 0
+  const pct = off(sp)
+  const vdata = f.variants.length > 1
+    ? JSON.stringify(f.variants.map((v) => ({ s: v.slug, a: v.attrs, p: v.product.price, m: v.product.mrp || 0, i: v.product.images[0], u: '/product/' + v.slug, o: off(v.product) })))
+    : undefined
 
   return (
-    <article class="pcard" data-fid={f.id} data-cat={f.category}>
+    <article class={`pcard${isBestSeller(f) ? ' pcard--best' : ''}`} data-fid={f.id} data-cat={f.category} data-v={vdata} data-sel={vdata ? JSON.stringify(cur.attrs) : undefined}>
       <a class="pcard__media" href={href} data-role="link" aria-label={f.title}>
         <img src={sp.images[0]} alt={`${f.title} - ${sp.name}`} width="480" height="480" loading={eager ? 'eager' : 'lazy'} decoding="async" data-role="img" />
-        {badge && <span class={`pcard__badge${badge === 'New' ? ' pcard__badge--new' : ''}`}>{badge}</span>}
-        {isDiscounted && <span class="pcard__discount-tag">{discountPercent}% OFF</span>}
+        <span class="pcard__discount-tag" data-role="off" hidden={!pct}>{pct}% OFF</span>
       </a>
       <div class="pcard__body">
         {eyebrow && <p class="pcard__eyebrow">{eyebrow}</p>}
         <h3 class="pcard__title"><a href={href} data-role="link">{f.title}</a></h3>
-        {sizeLine(f, cur) && <p class="pcard__variant" data-role="size">{sizeLine(f, cur)}</p>}
         <p class="pcard__sub">{f.tagline}</p>
-        {f.reviewCount > 0 ? <Stars rating={f.rating} count={f.reviewCount} href={`${href}#reviews`} /> : <p class="pcard__norev">No reviews yet</p>}
-        <Weekly f={f} />
-        <div class="pcard__price">
-          <span class="price" data-role="price">{inr(sp.price)}</span>
-          {isDiscounted && <span class="mrp" data-role="mrp">{inr(sp.mrp!)}</span>}
+        <VariantRows f={f} cur={cur} />
+        <div class="pcard__proof">
+          {f.reviewCount > 0 ? <Stars rating={f.rating} count={f.reviewCount} href={`${href}#reviews`} /> : <p class="pcard__norev">No reviews yet</p>}
+          <Weekly f={f} />
         </div>
-        <button type="button" class="btn btn--block btn--sm btn--bag" data-add={cur.slug} data-role="add">
-          <Icon n="bag" /> Add to cart
-        </button>
+        <div class="pcard__buy">
+          <div class="pcard__price">
+            <span class="price" data-role="price">{inr(sp.price)}</span>
+            <span class="mrp" data-role="mrp" hidden={!(sp.mrp && sp.mrp > sp.price)}>{sp.mrp ? inr(sp.mrp) : ''}</span>
+          </div>
+          <button type="button" class="btn btn--block btn--sm btn--bag" data-add={cur.slug} data-role="add">
+            <Icon n="bag" /> Add to cart
+          </button>
+        </div>
       </div>
     </article>
   )
@@ -126,7 +157,7 @@ export const ProductCard = ({ f, eager }: { f: Family; eager?: boolean }) => {
 export type LayoutProps = {
   title: string
   desc?: string
-  active?: 'home' | 'shop' | 'categories' | 'reviews' | 'best' | 'track' | 'about' | 'blog' | 'contact' | ''
+  active?: 'home' | 'routine' | 'shop' | 'categories' | 'reviews' | 'best' | 'track' | 'about' | 'blog' | 'contact' | ''
   hideNav?: boolean
   buybar?: boolean
   image?: string
@@ -175,7 +206,7 @@ export const SearchBar = ({ q }: { q?: string }) => (
     <form class="search" action="/search" method="get" role="search" autocomplete="off">
       <Icon n="search" />
       <label class="sr-only" for="q">Search products</label>
-      <input id="q" name="q" type="search" placeholder="Search hair oil, shampoo, kits..." value={q || ''} enterkeyhint="search" autocomplete="off" />
+      <input id="q" name="q" type="search" placeholder="Search oil, shampoo, kits" value={q || ''} enterkeyhint="search" autocomplete="off" />
       <button type="submit">Search</button>
     </form>
     <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions"></div>
@@ -210,7 +241,7 @@ export const Layout = (p: LayoutProps) => {
           <link rel="icon" href="/static/img/brand/logo.png" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=10" />
+          <link rel="stylesheet" href="/static/style.css?v=11" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
@@ -226,6 +257,7 @@ export const Layout = (p: LayoutProps) => {
               <nav class="nav-desktop" aria-label="Main">
                 <a href="/shop" aria-current={p.active === 'shop' ? 'page' : undefined}>Shop</a>
                 <a href="/categories" aria-current={p.active === 'categories' ? 'page' : undefined}>Categories</a>
+                <a href="/routine" aria-current={p.active === 'routine' ? 'page' : undefined}>12-Week Routine</a>
                 <a href="/best-sellers" aria-current={p.active === 'best' ? 'page' : undefined}>Best Sellers</a>
                 <a href="/testimonials" aria-current={p.active === 'reviews' ? 'page' : undefined}>Reviews</a>
                 <a href="/blogs" aria-current={p.active === 'blog' ? 'page' : undefined}>Journal</a>
@@ -268,6 +300,7 @@ export const Layout = (p: LayoutProps) => {
                   <div>
                     <h4>Explore</h4>
                     <ul>
+                      <li><a href="/routine">12-week routine</a></li>
                       <li><a href="/best-sellers">Best sellers</a></li>
                       <li><a href="/testimonials">Reviews</a></li>
                       <li><a href="/track-order">Track order</a></li>
@@ -353,7 +386,7 @@ export const Layout = (p: LayoutProps) => {
             <script id="vyra-analytics" type="application/json">{json(rt.analytics)}</script>
           ) : null}
           <script src="/static/analytics.js?v=1" defer />
-          <script src="/static/app.js?v=12" defer />
+          <script src="/static/app.js?v=13" defer />
           <script src="/static/checkout.js?v=10" defer />
         </body>
       </html>
