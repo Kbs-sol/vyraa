@@ -1500,3 +1500,24 @@ a.rating:hover small { text-decoration: underline; }
 .pcard__body .rating small { font-size: 11.5px; }
 .pcard__body .stars { width: 55px; height: 11px; -webkit-mask-size: 55px 11px; mask-size: 55px 11px; }
 @media (max-width: 560px) { .pcard__body .stars { width: 13px; background: #e0a526; -webkit-mask-position: left center; mask-position: left center; -webkit-mask-size: 68px 13px; mask-size: 68px 13px; } }
+
+/* ---- cart: coupon, totals, trust, empty state ---- */
+.coupon { display: flex; gap: 8px; align-items: stretch; }
+.coupon input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 999px; padding: 0 16px; height: 42px; font: inherit; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; background: var(--cream); color: var(--ink); }
+.coupon input::placeholder { text-transform: none; letter-spacing: 0; color: var(--muted); }
+.coupon input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+.coupon .btn { height: 42px; padding: 0 18px; }
+.coupon--on { justify-content: space-between; align-items: center; background: rgba(46,125,50,.09); border: 1px dashed var(--leaf); border-radius: 12px; padding: 9px 12px; font-size: 13.5px; }
+.linkbtn { font-size: 12.5px; text-decoration: underline; color: var(--muted); }
+.coupon__msg { font-size: 12.5px; margin: -4px 0 0; min-height: 0; line-height: 1.4; }
+.coupon__msg:empty { display: none; }
+.coupon__msg.is-err { color: #b3261e; }
+.coupon__msg.is-ok { color: var(--leaf); font-weight: 600; }
+.drawer__row--total { border-top: 1px solid var(--line); padding-top: 10px; font-weight: 600; }
+.trust { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 11.5px; color: var(--ink-2); margin: 0; padding: 0; list-style: none; }
+.trust li::before { content: "\2713"; color: var(--leaf); font-weight: 800; margin-right: 6px; }
+.sugglist { display: grid; gap: 10px; width: 100%; text-align: left; margin: 6px 0; }
+.sugg { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; }
+.sugg img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
+.sugg b { display: block; font-size: 13.5px; color: var(--ink); line-height: 1.25; }
+.sugg small { color: var(--muted); font-size: 12px; }

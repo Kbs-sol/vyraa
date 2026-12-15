@@ -23,20 +23,76 @@
     if (!DATA.items[sku]) return;
     var l = cart.filter(function (x) { return x.sku === sku; })[0];
     if (l) l.qty = Math.min(20, l.qty + (qty || 1)); else cart.push({ sku: sku, qty: qty || 1 });
-    save(); render(); bump();
+    save(); render(); bump(); recheckCoupon();
   }
   function setQty(sku, q) {
     cart = cart.map(function (l) { return l.sku === sku ? { sku: sku, qty: q } : l; }).filter(function (l) { return l.qty > 0; });
-    save(); render();
+    save(); render(); recheckCoupon();
   }
   function bump() { var b = $('#cart-count'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }
+  /* ---- coupon state (preview only; the backend re-validates at checkout) ---- */
+  var CKEY = 'vyra_coupon', coupon = null, cmsg = null, cbusy = false, cseq = 0;
+  try { coupon = JSON.parse(sessionStorage.getItem(CKEY) || 'null'); } catch (e) { coupon = null; }
+  function saveCoupon() { try { if (coupon) sessionStorage.setItem(CKEY, JSON.stringify(coupon)); else sessionStorage.removeItem(CKEY); } catch (e) {} }
+  var REASONS = [
+    [/expired/i, 'This coupon has expired.'],
+    [/not active yet/i, 'This coupon is not active yet. Please check the start date.'],
+    [/not active/i, 'This coupon is no longer active.'],
+    [/already used/i, 'You have already used this coupon.'],
+    [/usage limit/i, 'This coupon has reached its usage limit.'],
+    [/minimum order/i, null],
+    [/does not apply/i, 'This coupon does not apply to the products in your bag.'],
+    [/invalid/i, 'That code is not valid. Please check the spelling and try again.'],
+    [/empty/i, 'Add a product to your bag first.']
+  ];
+  function humanReason(r) {
+    r = String(r || '');
+    for (var i = 0; i < REASONS.length; i++) if (REASONS[i][0].test(r)) return REASONS[i][1] || r.replace(/^Minimum order amount of ./, 'Add items worth \u20B9').replace(/ required$/, ' or more to use this coupon.').replace('Add items worth \u20B9\u20B9', 'Add items worth \u20B9');
+    return 'We could not apply this coupon right now. You can still check out and try again there.';
+  }
+  function couponItems() { return cart.map(function (l) { var it = DATA.items[l.sku]; return { id: it.d, price: it.p, quantity: l.qty }; }); }
+  function applyCoupon(code) {
+    code = String(code || '').trim().toUpperCase();
+    if (!code) { cmsg = { t: 'err', m: 'Enter a coupon code.' }; render(); return; }
+    if (!window.VyraCheckout || !window.VyraCheckout.validateCoupon) { cmsg = { t: 'err', m: 'Coupons are unavailable right now. Please try again in a moment.' }; render(); return; }
+    var seq = ++cseq; cbusy = true; cmsg = null; render();
+    window.VyraCheckout.validateCoupon(code, couponItems()).then(function (j) {
+      if (seq !== cseq) return; cbusy = false;
+      if (j && j.ok) {
+        coupon = { code: (j.coupon && j.coupon.code) || code, discount: +j.discount || 0, desc: (j.coupon && j.coupon.description) || '', total: +j.itemsTotal || total() };
+        saveCoupon(); cmsg = { t: 'ok', m: 'Coupon ' + coupon.code + ' applied. You save ' + inr(coupon.discount) + '.' };
+      } else { coupon = null; saveCoupon(); cmsg = { t: 'err', m: humanReason(j && j.reason) }; }
+      render();
+    }).catch(function () { if (seq !== cseq) return; cbusy = false; cmsg = { t: 'err', m: 'Could not reach the coupon service. Check your connection and try again.' }; render(); });
+  }
+  function removeCoupon() { coupon = null; cmsg = null; cseq++; saveCoupon(); render(); }
+  var recheckT;
+  function recheckCoupon() {
+    if (!coupon || !cart.length) { if (coupon && !cart.length) removeCoupon(); return; }
+    clearTimeout(recheckT);
+    recheckT = setTimeout(function () {
+      if (!coupon || !window.VyraCheckout) return;
+      var code = coupon.code, seq = ++cseq;
+      window.VyraCheckout.validateCoupon(code, couponItems()).then(function (j) {
+        if (seq !== cseq) return;
+        if (j && j.ok) { coupon.discount = +j.discount || 0; coupon.total = +j.itemsTotal || total(); saveCoupon(); cmsg = { t: 'ok', m: 'Coupon ' + coupon.code + ' applied. You save ' + inr(coupon.discount) + '.' }; }
+        else { coupon = null; saveCoupon(); cmsg = { t: 'err', m: humanReason(j && j.reason) }; }
+        render();
+      }).catch(function () {});
+    }, 500);
+  }
+  function suggestions() {
+    return DATA.families.slice().sort(function (a, b) { return (b.o || 0) - (a.o || 0); }).slice(0, 3).map(function (f) {
+      return '<div class="sugg"><a href="/product/' + f.s + '"><img src="' + f.i + '" alt="" width="56" height="56" loading="lazy"></a><div><b>' + esc(f.t) + '</b><small>From ' + inr(f.p) + '</small></div><button type="button" class="btn btn--sm btn--outline" data-add="' + f.s + '" style="margin:0">Add</button></div>';
+    }).join('');
+  }
   function render() {
     var n = count(), b = $('#cart-count');
     if (b) { b.textContent = n; b.classList.toggle('is-on', n > 0); }
     var body = $('#cart-body'), foot = $('#cart-foot');
     if (!body) return;
     if (!cart.length) {
-      body.innerHTML = '<div class="drawer__empty"><p>Your bag is empty.</p><a class="btn btn--sm" href="/shop">Start shopping</a></div>';
+      body.innerHTML = '<div class="drawer__empty"><p><b>Your bag is empty</b></p><p style="font-size:13px">Start with a customer favourite.</p><div class="sugglist">' + suggestions() + '</div><a class="btn btn--sm" href="/shop">Browse all products</a></div>';
       foot.innerHTML = ''; return;
     }
     body.innerHTML = cart.map(function (l) {
@@ -48,11 +104,20 @@
         '<button type="button" class="citem__rm" data-rm="' + l.sku + '">Remove</button></div></div>';
     }).join('');
     var t = total(), savings = cart.reduce(function (a, l) { var it = DATA.items[l.sku]; return a + Math.max(0, it.m - it.p) * l.qty; }, 0);
-    foot.innerHTML = '<div class="freebar">Free shipping on every order</div>' +
+    var disc = coupon ? Math.min(coupon.discount || 0, t) : 0, pay = Math.max(0, t - disc);
+    var cbox = coupon
+      ? '<div class="coupon coupon--on"><span><b>' + esc(coupon.code) + '</b> applied</span><button type="button" class="linkbtn" data-coupon-remove>Remove</button></div>'
+      : '<form class="coupon" data-coupon-form novalidate><label class="sr-only" for="coupon-input">Coupon code</label><input id="coupon-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Coupon code" maxlength="40"' + (cbusy ? ' disabled' : '') + '><button type="submit" class="btn btn--sm btn--outline" style="margin:0"' + (cbusy ? ' disabled' : '') + '>' + (cbusy ? 'Checking...' : 'Apply') + '</button></form>';
+    foot.innerHTML = '<div class="freebar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>Free shipping unlocked on this order</div>' +
+      cbox + '<p class="coupon__msg' + (cmsg ? ' is-' + cmsg.t : '') + '" role="status" aria-live="polite">' + (cmsg ? esc(cmsg.m) : '') + '</p>' +
       (savings ? '<div class="drawer__row"><span>You save</span><span style="color:var(--leaf);font-weight:700">' + inr(savings) + '</span></div>' : '') +
-      '<div class="drawer__row"><span>Subtotal</span><b>' + inr(t) + '</b></div>' +
-      '<button type="button" class="btn btn--block" data-checkout>Checkout</button>' +
-      '<p class="drawer__note">UPI, cards, wallets and Cash on Delivery. 100% secure payments.</p>';
+      '<div class="drawer__row"><span>Subtotal</span><span>' + inr(t) + '</span></div>' +
+      (disc ? '<div class="drawer__row"><span>Coupon (' + esc(coupon.code) + ')</span><span style="color:var(--leaf);font-weight:700">&minus;' + inr(disc) + '</span></div>' : '') +
+      '<div class="drawer__row"><span>Shipping</span><span style="color:var(--leaf);font-weight:600">Free</span></div>' +
+      '<div class="drawer__row drawer__row--total"><span>Total</span><b>' + inr(pay) + '</b></div>' +
+      '<button type="button" class="btn btn--block" data-checkout>Checkout securely</button>' +
+      '<ul class="trust"><li>Secure payments</li><li>Free shipping</li><li>COD available</li><li>Easy replacement</li></ul>' +
+      '<p class="drawer__note">UPI, cards, wallets and Cash on Delivery. Final price is confirmed at secure checkout.</p>';
   }
   function checkout() {
     if (!cart.length) return;
@@ -62,13 +127,13 @@
     });
     if (window.VyraCheckout) {
       window.VyraCheckout.start(lines, {
-        scope: 'cart', inr: inr,
-        onBusy: function (b) { var btn = $('[data-checkout]'); if (btn) { btn.disabled = b; btn.textContent = b ? 'Opening secure checkout...' : 'Checkout'; } }
+        scope: 'cart', inr: inr, couponCode: coupon ? coupon.code : null,
+        onBusy: function (b) { var btn = $('[data-checkout]'); if (btn) { btn.disabled = b; btn.textContent = b ? 'Opening secure checkout...' : 'Checkout securely'; } }
       });
       return;
     }
     var rows = lines.map(function (l) { return l.qty + ' x ' + l.name + (l.label ? ' (' + l.label + ')' : '') + ' - ' + inr(l.price * l.qty); });
-    window.open('https://wa.me/' + DATA.whatsapp + '?text=' + encodeURIComponent('Hi Vyra Herbals, I would like to order:\n' + rows.join('\n') + '\nTotal: ' + inr(total())), '_blank', 'noopener');
+    window.open('https://wa.me/' + DATA.whatsapp + '?text=' + encodeURIComponent('Hi Vyra Herbals, I would like to order:\n' + rows.join('\n') + '\nTotal: ' + inr(total()) + (coupon ? '\nCoupon: ' + coupon.code : '')), '_blank', 'noopener');
   }
 
   /* ------------------------------------------------------------ overlays */
@@ -229,6 +294,10 @@
     });
   }
   /* ------------------------------------------------------------ global events */
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest && e.target.closest('[data-coupon-form]'); if (!f) return;
+    e.preventDefault(); var inp = f.querySelector('input'); applyCoupon(inp ? inp.value : '');
+  });
   document.addEventListener('click', function (e) {
     var t = e.target;
     var open = t.closest('[data-open]'); if (open) { e.preventDefault(); var tt = $('#toast'); if (tt) tt.classList.remove('is-on'); openPanel(open.dataset.open); return; }
@@ -239,6 +308,7 @@
     if (q) { var l = cart.filter(function (x) { return x.sku === q.dataset.sku; })[0]; if (l) setQty(l.sku, l.qty + (+q.dataset.q)); return; }
     var rm = t.closest('[data-rm]'); if (rm) { setQty(rm.dataset.rm, 0); return; }
     if (t.closest('[data-checkout]')) { checkout(); return; }
+    if (t.closest('[data-coupon-remove]')) { removeCoupon(); return; }
     var pill = t.closest('.pcard .pill[data-sku]');
     if (pill) {
       var card = pill.closest('.pcard');

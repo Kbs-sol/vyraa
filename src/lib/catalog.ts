@@ -335,7 +335,7 @@ export const clientCatalog = () => ({
       ]),
     ),
   ),
-  families: families.map((f) => ({ id: f.id, t: f.title, tag: f.tagline, c: f.category, s: f.def.slug, k: f.keywords || '', p: f.minPrice, i: f.cover })),
+  families: families.map((f) => ({ id: f.id, t: f.title, tag: f.tagline, c: f.category, s: f.def.slug, k: f.keywords || '', p: f.minPrice, i: f.cover, o: f.orders30 })),
 })
 
 /** Pills shown directly on a product card (single-axis families, or the "Single" pack of size x pack families). */
