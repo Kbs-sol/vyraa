@@ -313,5 +313,19 @@
     }, 4000);
   }
 
-  load(); render(); initSearch(); initPdp(); initDots(); initReveal(); initTabs(); initDenseHero();
+  /* contact form: hand the message to WhatsApp or the mail app (nothing is stored on the page) */
+  function initContact() {
+    var f = document.getElementById("contact-form"); if (!f) return;
+    var via = "wa";
+    f.querySelectorAll("button[data-via]").forEach(function (b) { b.addEventListener("click", function () { via = b.getAttribute("data-via"); }); });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var d = new FormData(f);
+      var text = "Hi Vyra Herbals, I am " + (d.get("name") || "") + (d.get("phone") ? " (" + d.get("phone") + ")" : "") + ".\n\n" + (d.get("msg") || "");
+      if (via === "mail") location.href = "mailto:" + f.getAttribute("data-mail") + "?subject=" + encodeURIComponent("Enquiry from vyraherbals.com") + "&body=" + encodeURIComponent(text);
+      else window.open("https://wa.me/" + f.getAttribute("data-wa") + "?text=" + encodeURIComponent(text), "_blank", "noopener");
+    });
+  }
+
+  load(); render(); initSearch(); initPdp(); initDots(); initReveal(); initTabs(); initDenseHero(); initContact();
 })();

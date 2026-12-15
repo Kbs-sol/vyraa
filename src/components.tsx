@@ -113,7 +113,7 @@ export const ProductCard = ({ f, eager }: { f: Family; eager?: boolean }) => {
 export type LayoutProps = {
   title: string
   desc?: string
-  active?: 'home' | 'shop' | 'categories' | 'reviews' | 'best' | 'track' | ''
+  active?: 'home' | 'shop' | 'categories' | 'reviews' | 'best' | 'track' | 'about' | 'blog' | 'contact' | ''
   hideNav?: boolean
   buybar?: boolean
   image?: string
@@ -129,7 +129,7 @@ export type LayoutProps = {
 const NAV: { id: string; label: string; href?: string; icon: string }[] = [
   { id: 'shop', label: 'Shop', href: '/shop', icon: 'shop' },
   { id: 'categories', label: 'Categories', icon: 'grid' },
-  { id: 'reviews', label: 'Reviews', href: '/reviews', icon: 'star' },
+  { id: 'reviews', label: 'Reviews', href: '/testimonials', icon: 'star' },
   { id: 'best', label: 'Best Sellers', href: '/best-sellers', icon: 'flame' },
   { id: 'track', label: 'Track Order', href: '/track-order', icon: 'truck' },
 ]
@@ -196,7 +196,7 @@ export const Layout = (p: LayoutProps) => {
           <link rel="icon" href="/static/img/brand/logo.png" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=3" />
+          <link rel="stylesheet" href="/static/style.css?v=4" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
@@ -213,7 +213,10 @@ export const Layout = (p: LayoutProps) => {
                 <a href="/shop" aria-current={p.active === 'shop' ? 'page' : undefined}>Shop</a>
                 <a href="/categories" aria-current={p.active === 'categories' ? 'page' : undefined}>Categories</a>
                 <a href="/best-sellers" aria-current={p.active === 'best' ? 'page' : undefined}>Best Sellers</a>
-                <a href="/reviews" aria-current={p.active === 'reviews' ? 'page' : undefined}>Reviews</a>
+                <a href="/testimonials" aria-current={p.active === 'reviews' ? 'page' : undefined}>Reviews</a>
+                <a href="/blogs" aria-current={p.active === 'blog' ? 'page' : undefined}>Journal</a>
+                <a href="/about" aria-current={p.active === 'about' ? 'page' : undefined}>About</a>
+                <a href="/contact" aria-current={p.active === 'contact' ? 'page' : undefined}>Contact</a>
                 <a href="/track-order" aria-current={p.active === 'track' ? 'page' : undefined}>Track Order</a>
               </nav>
               <button type="button" class="icon-btn" data-open="cart" aria-label="Open bag">
@@ -252,11 +255,18 @@ export const Layout = (p: LayoutProps) => {
                     <h4>Explore</h4>
                     <ul>
                       <li><a href="/best-sellers">Best sellers</a></li>
-                      <li><a href="/reviews">Reviews</a></li>
+                      <li><a href="/testimonials">Reviews</a></li>
                       <li><a href="/track-order">Track order</a></li>
                       <li><a href="/blogs">Journal</a></li>
                       <li><a href="/about">About us</a></li>
                       <li><a href="/faqs">FAQs</a></li>
+                    </ul>
+                    <h4 style="margin-top:18px">Policies</h4>
+                    <ul>
+                      <li><a href="/shipping-policy">Shipping policy</a></li>
+                      <li><a href="/refund-policy">Refund &amp; return policy</a></li>
+                      <li><a href="/privacy-policy">Privacy policy</a></li>
+                      <li><a href="/terms-conditions">Terms &amp; conditions</a></li>
                     </ul>
                   </div>
                   <div>
@@ -272,7 +282,7 @@ export const Layout = (p: LayoutProps) => {
               </div>
               <div class="footer__legal">
                 <span>{'\u00A9'} 2026 VyraHerbals. All rights reserved.</span>
-                <span><a href="/privacy-policy">Privacy Policy</a> {'\u00B7'} <a href="/terms-conditions">Terms and Conditions</a></span>
+                <span><a href="/privacy-policy">Privacy</a> {'\u00B7'} <a href="/terms-conditions">Terms</a> {'\u00B7'} <a href="/shipping-policy">Shipping</a> {'\u00B7'} <a href="/refund-policy">Refunds</a></span>
               </div>
             </div>
           </footer>
@@ -318,8 +328,8 @@ export const Layout = (p: LayoutProps) => {
           <div class="toast" id="toast" role="status" aria-live="polite" />
 
           <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, api: rt.backendOrigin, env: rt.env })}</script>
-          <script src="/static/app.js?v=3" defer />
-          <script src="/static/checkout.js?v=3" defer />
+          <script src="/static/app.js?v=4" defer />
+          <script src="/static/checkout.js?v=4" defer />
         </body>
       </html>
     </>

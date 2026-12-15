@@ -5,6 +5,7 @@ import { ReturnPage, OrderPlaced, PaymentFailed } from './pages/checkout'
 import { Home } from './pages/home'
 import { ProductPage, NotFound } from './pages/product'
 import { Shop, CategoryPage, CategoriesPage, ConcernsPage, ConcernPage, Search, BestSellers, ReviewsPage, TrackOrder } from './pages/lists'
+import { PrivacyPolicy, Terms, ShippingPolicy, RefundPolicy, Faqs, About, Contact, BlogList, BlogPost, blogBySlug } from './pages/content'
 import { familyOfSlug, productBySlug, categoryBySlug, concernBySlug, site, type SortKey } from './lib/catalog'
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -86,20 +87,29 @@ app.get('/product/:slug', (c) => {
 app.get('/search', (c) => c.html(<Search q={(c.req.query('q') || c.req.query('searchtext') || '').trim().slice(0, 80)} />))
 app.get('/best-sellers', (c) => c.html(<BestSellers tab={c.req.query('tab') === 'new' ? 'new' : 'best'} />))
 app.get('/new-launches', (c) => c.redirect('/best-sellers?tab=new'))
-app.get('/reviews', (c) => c.html(<ReviewsPage tab={c.req.query('tab') === 'ba' ? 'ba' : 'stories'} />))
-app.get('/testimonials', (c) => c.redirect('/reviews'))
+/* /testimonials is the canonical URL (the live site and its sitemap already use it, so rankings carry over); /reviews 301s to it. */
+app.get('/testimonials', (c) => c.html(<ReviewsPage tab={c.req.query('tab') === 'ba' ? 'ba' : 'stories'} />))
+app.get('/reviews', (c) => { const q = new URL(c.req.url).search; return c.redirect('/testimonials' + q, 301) })
 app.get('/track-order', (c) => c.html(<TrackOrder />))
 
-/* Content pages that stay on the live site until integration */
-for (const path of ['/about', '/blogs', '/blogs/:slug', '/faqs', '/contact', '/privacy-policy', '/terms-conditions']) {
-  app.get(path, (c) => {
-    const rt = runtime()
-    const origin = rt.legacyOrigin || site.legacyBase
-    // Loop guard: once this storefront owns the legacy hostname, a redirect to it would loop forever.
-    if (new URL(origin).host === rt.host) return c.html(<NotFound />, 404)
-    return c.redirect(origin + c.req.path, 302)
-  })
-}
+/* Content + legal pages (server-rendered, static data, edge cached) */
+app.get('/about', (c) => c.html(<About />))
+app.get('/faqs', (c) => c.html(<Faqs />))
+app.get('/faq', (c) => c.redirect('/faqs', 301))
+app.get('/contact', (c) => c.html(<Contact />))
+app.get('/contact-us', (c) => c.redirect('/contact', 301))
+app.get('/privacy-policy', (c) => c.html(<PrivacyPolicy />))
+app.get('/terms-conditions', (c) => c.html(<Terms />))
+app.get('/terms-and-conditions', (c) => c.redirect('/terms-conditions', 301))
+app.get('/shipping-policy', (c) => c.html(<ShippingPolicy />))
+app.get('/refund-policy', (c) => c.html(<RefundPolicy />))
+app.get('/return-policy', (c) => c.redirect('/refund-policy', 301))
+app.get('/blogs', (c) => c.html(<BlogList />))
+app.get('/blog', (c) => c.redirect('/blogs', 301))
+app.get('/blogs/:slug', (c) => {
+  const b = blogBySlug(c.req.param('slug'))
+  return b ? c.html(<BlogPost b={b} />) : c.html(<NotFound />, 404)
+})
 
 app.notFound((c) => c.html(<NotFound />, 404))
 export default app

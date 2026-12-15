@@ -159,7 +159,7 @@ export const Home = () => {
       {/* 6. customer transformation gallery (community proof) */}
       <section class="section ba" aria-labelledby="ba-title">
         <div class="wrap">
-          <SectionHead eyebrow="Real transformations" title="Customer Growth Gallery" sub="Photos shared by our community after 60 to 90 days of consistent herbal ritual." more={{ href: '/reviews', label: 'See more stories' }} />
+          <SectionHead eyebrow="Real transformations" title="Customer Growth Gallery" sub="Photos shared by our community after 60 to 90 days of consistent herbal ritual." more={{ href: '/testimonials', label: 'See more stories' }} />
           <div class="ba__rail" id="ba-rail">
             {beforeAfter.map((src, i) => (
               <figure class="ba__item" data-zoom={src}>
@@ -261,7 +261,7 @@ export const Home = () => {
       {/* 11. customer testimonials */}
       <section class="section" aria-labelledby="testi-title">
         <div class="wrap">
-          <SectionHead eyebrow="Kind words" title="Customer testimonials" more={{ href: '/reviews', label: 'Read all' }} />
+          <SectionHead eyebrow="Kind words" title="Customer testimonials" more={{ href: '/testimonials', label: 'Read all' }} />
           {site.testimonialShots.length > 0 && (
             <div class="tstack">
               {site.testimonialShots.map((s: string) => (<figure class="shot" data-zoom={s}><img src={s} alt="Customer testimonial screenshot" loading="lazy" /></figure>))}
