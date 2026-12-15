@@ -77,6 +77,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
             </div>
             {badge && <span class={`pcard__badge gallery__badge${badge === 'New' ? ' pcard__badge--new' : ''}`}>{badge}</span>}
             <span class="gallery__count" id="gallery-count">1 / {p.images.length}</span>
+            {p.images.length > 1 && <span class="gallery__hint" id="gallery-hint" aria-hidden="true"><Icon n="arrow" /> Swipe</span>}
             <div class="thumbs" id="thumbs">
               {p.images.map((s, i) => (
                 <button type="button" data-th={i} class={i ? '' : 'is-on'} aria-label={`Image ${i + 1}`}><img src={s} alt="" width="68" height="68" /></button>

@@ -2,7 +2,7 @@ import {
   Layout, Icon, Marquee, ProductCard, SectionHead, countIn,
 } from '../components'
 import {
-  categories, concerns, bestSellers, families, beforeAfter, stories, testimonials, site, productBySlug, inr, off,
+  categories, concerns, bestSellers, families, beforeAfter, stories, testimonials, site, productBySlug, inr, off, reviews,
 } from '../lib/catalog'
 
 const EMOJI: Record<string, string> = { 'hair-fall': '\u{1F33F}', 'hair-growth': '\u2728', dandruff: '\u2744\uFE0F', 'dry-damage': '\u{1F4A7}' }
@@ -16,7 +16,8 @@ const JOURNAL = [
 export const Home = () => {
   const kit = productBySlug('vyra-all-in-one-hair-growth-kit')!
   const best = bestSellers().slice(0, 8)
-  const explore = families.slice(0, 8)
+  /* verified figures only: derived from the reviews dataset shipped with the site */
+  const revAvg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : 0
   return (
     <Layout
       title="Vyra Herbals | Truth in Every Drop"
@@ -81,12 +82,13 @@ export const Home = () => {
                     <source type="image/avif" srcset="/static/img/hero/hero-ba-2-360.avif 360w, /static/img/hero/hero-ba-2-520.avif 520w, /static/img/hero/hero-ba-2-760.avif 760w, /static/img/hero/hero-ba-2-1040.avif 1040w" sizes="(min-width: 880px) 280px, 46vw" />
                     <img src="/static/img/hero/hero-ba-2-520.webp" srcset="/static/img/hero/hero-ba-2-360.webp 360w, /static/img/hero/hero-ba-2-520.webp 520w, /static/img/hero/hero-ba-2-760.webp 760w, /static/img/hero/hero-ba-2-1040.webp 1040w" sizes="(min-width: 880px) 280px, 46vw" alt="Visible new hair growth and density after using Vyra" width="520" height="520" decoding="async" loading="lazy" />
                   </picture>
-                  <span class="proof-pill proof-pill--after">AFTER (8 WEEKS)</span>
+                  <span class="proof-pill proof-pill--after">AFTER</span>
+                  <span class="proof-weeks" aria-label="Result after 8 weeks of use"><b>8</b> weeks</span>
                 </div>
               </div>
               <div class="unit-proof__caption">
                 <span class="unit-proof__quote">★★★★★ "Visible hair regrowth & fall control in 60 days"</span>
-                <span class="unit-proof__hint">Tap to zoom results <Icon n="arrow" /></span>
+                <span class="unit-proof__hint"><span class="hint-t">Tap to zoom results</span><span class="hint-d">View full results</span> <Icon n="arrow" /></span>
               </div>
             </div>
 
@@ -124,6 +126,16 @@ export const Home = () => {
         </div>
       </section>
 
+      {/* 2b. social proof strip (verified figures only) */}
+      <section class="trustbar wrap" aria-label="Why customers trust Vyra">
+        <ul>
+          {revAvg > 0 && <li><Icon n="star" /><span><b>{revAvg.toFixed(1)}/5</b> from {reviews.length} customer reviews</span></li>}
+          <li><Icon n="heart" /><span><b>3000+</b> happy customers</span></li>
+          <li><Icon n="shield" /><span><b>ISO 9001:2015</b> &amp; GMP certified</span></li>
+          <li><Icon n="truck" /><span><b>Free shipping</b> across India</span></li>
+        </ul>
+      </section>
+
       {/* 3. flowing keyword marquee */}
       <Marquee />
 
@@ -153,6 +165,7 @@ export const Home = () => {
         <div class="wrap">
           <SectionHead eyebrow="Most loved" title="Best Sellers" more={{ href: '/best-sellers', label: 'View all' }} />
           <div class="rail">{best.map((f, i) => (<ProductCard f={f} eager={i < 2} />))}</div>
+          <div class="center-cta"><a class="btn btn--outline" href="/shop">Browse all {families.length} products</a></div>
         </div>
       </section>
 
@@ -168,20 +181,7 @@ export const Home = () => {
             ))}
           </div>
           <div class="dots" data-dots="ba-rail" aria-hidden="true" />
-          <p class="ba__note">Swipe to see more. Tap a photo to enlarge.</p>
-        </div>
-      </section>
-
-      {/* 7. explore all products */}
-      <section class="section" aria-labelledby="explore-title">
-        <div class="wrap">
-          <SectionHead eyebrow="The full range" title="Explore all products" />
-          <div class="chips">
-            <a class="chip-btn is-on" href="/shop">All</a>
-            {categories.map((c) => (<a class="chip-btn" href={`/category/${c.slug}`}>{c.name}</a>))}
-          </div>
-          <div class="grid-products">{explore.map((f) => (<ProductCard f={f} />))}</div>
-          <div class="center-cta"><a class="btn btn--outline" href="/shop">View all {families.length} products</a></div>
+          <p class="ba__note"><Icon n="arrow" /> Swipe to see more. Tap a photo to enlarge.</p>
         </div>
       </section>
 

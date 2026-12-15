@@ -139,12 +139,12 @@ export type LayoutProps = {
   q?: string
 }
 
-const NAV: { id: string; label: string; href?: string; icon: string }[] = [
+const NAV: { id: string; label: string; href?: string; icon: string; open?: string }[] = [
   { id: 'shop', label: 'Shop', href: '/shop', icon: 'shop' },
-  { id: 'categories', label: 'Categories', icon: 'grid' },
-  { id: 'reviews', label: 'Reviews', href: '/testimonials', icon: 'star' },
-  { id: 'best', label: 'Best Sellers', href: '/best-sellers', icon: 'flame' },
-  { id: 'track', label: 'Track Order', href: '/track-order', icon: 'truck' },
+  { id: 'categories', label: 'Categories', icon: 'grid', open: 'cat-sheet' },
+  { id: 'cart', label: 'Bag', icon: 'bag', open: 'cart' },
+  { id: 'track', label: 'Track', href: '/track-order', icon: 'truck' },
+  { id: 'support', label: 'Support', href: '/contact', icon: 'headset' },
 ]
 
 export const BottomNav = ({ active }: { active?: string }) => (
@@ -153,14 +153,15 @@ export const BottomNav = ({ active }: { active?: string }) => (
       {NAV.map((n) => (
         <li>
           {n.href ? (
-            <a href={n.href} aria-current={active === n.id ? 'page' : undefined}>
+            <a href={n.href} aria-current={active === n.id || (n.id === 'support' && active === 'contact') ? 'page' : undefined}>
               <Icon n={n.icon} />
               <span>{n.label}</span>
             </a>
           ) : (
-            <button type="button" data-open="cat-sheet" aria-haspopup="dialog" class={active === n.id ? 'is-on' : ''}>
+            <button type="button" data-open={n.open} aria-haspopup="dialog" class={active === n.id ? 'is-on' : ''} aria-label={n.id === 'cart' ? 'Open bag' : undefined}>
               <Icon n={n.icon} />
               <span>{n.label}</span>
+              {n.id === 'cart' && <span class="navbadge" id="nav-cart-count" aria-hidden="true">0</span>}
             </button>
           )}
         </li>
@@ -209,7 +210,7 @@ export const Layout = (p: LayoutProps) => {
           <link rel="icon" href="/static/img/brand/logo.png" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=8" />
+          <link rel="stylesheet" href="/static/style.css?v=10" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
@@ -315,6 +316,13 @@ export const Layout = (p: LayoutProps) => {
                 </a>
               ))}
             </div>
+            <div class="sheet__sub">Quick links</div>
+            <div class="sheet__links">
+              <a href="/best-sellers">Best Sellers <Icon n="flame" /></a>
+              <a href="/testimonials">Customer Reviews <Icon n="star" /></a>
+              <a href="/concerns">Shop by Concern <Icon n="arrow" /></a>
+              <a href="/blogs">Hair-care Journal <Icon n="arrow" /></a>
+            </div>
             <div class="sheet__sub">Or by concern</div>
             <div class="chips" style="margin-bottom:0;flex-wrap:wrap;overflow:visible">
               {concerns.map((c) => (<a class="chip-btn" href={`/concern/${c.slug}`}>{c.name}</a>))}
@@ -345,7 +353,7 @@ export const Layout = (p: LayoutProps) => {
             <script id="vyra-analytics" type="application/json">{json(rt.analytics)}</script>
           ) : null}
           <script src="/static/analytics.js?v=1" defer />
-          <script src="/static/app.js?v=11" defer />
+          <script src="/static/app.js?v=12" defer />
           <script src="/static/checkout.js?v=10" defer />
         </body>
       </html>

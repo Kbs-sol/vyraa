@@ -11,77 +11,11 @@
   "bad": []
  },
  {
-  "vn": "desktop",
-  "p": "/product/NEEM-FULL-HALF",
-  "status": 200,
-  "overflow": 0,
-  "h1": "Neem Wood Comb",
-  "brokenImgs": [],
-  "font": "Archivo",
-  "errs": [],
-  "bad": []
- },
- {
-  "vn": "desktop",
-  "p": "/product/VYRA-OIL-200",
-  "status": 200,
-  "overflow": 0,
-  "h1": "Herbal Hair Oil",
-  "brokenImgs": [],
-  "font": "Archivo",
-  "errs": [],
-  "bad": []
- },
- {
-  "vn": "desktop",
-  "p": "/shop",
-  "status": 200,
-  "overflow": 0,
-  "h1": "Shop the collection",
-  "brokenImgs": [],
-  "font": "Archivo",
-  "errs": [],
-  "bad": []
- },
- {
   "vn": "mobile",
   "p": "/",
   "status": 200,
   "overflow": 0,
   "h1": "Truth in every drop.",
-  "brokenImgs": [],
-  "font": "Archivo",
-  "errs": [],
-  "bad": []
- },
- {
-  "vn": "mobile",
-  "p": "/product/NEEM-FULL-HALF",
-  "status": 200,
-  "overflow": 0,
-  "h1": "Neem Wood Comb",
-  "brokenImgs": [],
-  "font": "Archivo",
-  "errs": [],
-  "bad": []
- },
- {
-  "vn": "mobile",
-  "p": "/product/VYRA-OIL-200",
-  "status": 200,
-  "overflow": 0,
-  "h1": "Herbal Hair Oil",
-  "brokenImgs": [],
-  "font": "Archivo",
-  "errs": [],
-  "bad": []
- },
- {
-  "vn": "mobile",
-  "p": "/shop",
-  "status": 200,
-  "overflow": 0,
-  "h1": "Shop the collection",
   "brokenImgs": [],
   "font": "Archivo",
   "errs": [],

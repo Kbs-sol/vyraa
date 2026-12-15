@@ -97,6 +97,7 @@
   function render() {
     var n = count(), b = $('#cart-count');
     if (b) { b.textContent = n; b.classList.toggle('is-on', n > 0); }
+    var nb = $('#nav-cart-count'); if (nb) { nb.textContent = n; nb.classList.toggle('is-on', n > 0); }
     var body = $('#cart-body'), foot = $('#cart-foot');
     if (!body) return;
     if (!cart.length) {
@@ -185,11 +186,25 @@
   function initSearch() {
     trackSearchPage();
     var q = $('#q'), box = $('#suggest'); if (!q || !box) return;
+    var KEY = 'vyra_recent_q';
+    function recent() { try { return JSON.parse(localStorage.getItem(KEY) || '[]').slice(0, 5); } catch (e) { return []; } }
+    function remember(v) { v = (v || '').trim(); if (v.length < 2) return; try { var r = recent().filter(function (x) { return x !== v; }); r.unshift(v); localStorage.setItem(KEY, JSON.stringify(r.slice(0, 5))); } catch (e) {} }
+    function chip(t) { return '<a href="/search?q=' + encodeURIComponent(t) + '">' + esc(t) + '</a>'; }
+    function idle() {
+      var r = recent(), pop = ['Hair oil', 'Shampoo', 'Hair fall', 'Dandruff', 'Hair growth kit'];
+      box.innerHTML = (r.length ? '<div class="suggest__h">Recent searches<button type="button" data-clear-recent>Clear</button></div><div class="suggest__chips">' + r.map(chip).join('') + '</div>' : '')
+        + '<div class="suggest__h">Popular searches</div><div class="suggest__chips">' + pop.map(chip).join('') + '</div>';
+      box.classList.add('is-open');
+    }
     function show() {
       var v = q.value.trim().toLowerCase();
-      if (!v) { box.classList.remove('is-open'); box.innerHTML = ''; return; }
+      if (!v) { idle(); return; }
       var terms = v.split(/\s+/);
       var hits = DATA.families.filter(function (f) { var h = (f.t + ' ' + f.tag + ' ' + f.k).toLowerCase(); return terms.every(function (t) { return h.indexOf(t) > -1; }); }).slice(0, 5);
+      if (!hits.length) {
+        box.innerHTML = '<p class="suggest__empty">No products match <b>' + esc(v) + '</b>. Try a simpler word like <i>oil</i>, <i>shampoo</i> or <i>kit</i>.</p><div class="suggest__chips">' + ['Hair oil', 'Shampoo', 'Hair fall'].map(chip).join('') + '</div>';
+        box.classList.add('is-open'); return;
+      }
       box.innerHTML = hits.map(function (f) {
         return '<a href="/product/' + f.s + '" role="option"><img src="' + f.i + '" alt="" width="44" height="44"><span><b>' + esc(f.t) + '</b><small>From ' + inr(f.p) + '</small></span></a>';
       }).join('') + '<a class="suggest__all" href="/search?q=' + encodeURIComponent(v) + '">See all results for "' + esc(v) + '"</a>';
@@ -197,7 +212,35 @@
     }
     q.addEventListener('input', show);
     q.addEventListener('focus', show);
+    var form = q.closest('form'); if (form) form.addEventListener('submit', function () { remember(q.value); });
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('[data-clear-recent]')) { try { localStorage.removeItem(KEY); } catch (x) {} idle(); return; }
+      var a = e.target.closest('.suggest__chips a'); if (a) remember(decodeURIComponent((a.getAttribute('href').split('q=')[1] || '')));
+    });
     document.addEventListener('click', function (e) { if (!e.target.closest('.searchbar')) box.classList.remove('is-open'); });
+    if (location.pathname === '/search') remember(q.value);
+  }
+
+  /* ------------------------------------------------------------ header condense (mobile) + rail fade */
+  function initChrome() {
+    var h = $('.site-header');
+    if (h && window.matchMedia) {
+      var mq = window.matchMedia('(max-width: 979px)'), lastY = window.scrollY, tick = false;
+      window.addEventListener('scroll', function () {
+        if (tick) return; tick = true;
+        requestAnimationFrame(function () {
+          var y = window.scrollY, focused = document.activeElement && document.activeElement.id === 'q';
+          if (!mq.matches || y < 120 || focused) h.classList.remove('is-condensed');
+          else if (y > lastY + 6) h.classList.add('is-condensed');
+          else if (y < lastY - 6) h.classList.remove('is-condensed');
+          lastY = y; tick = false;
+        });
+      }, { passive: true });
+    }
+    $$('.cats-mini__rail').forEach(function (r) {
+      function chk() { r.classList.toggle('is-end', r.scrollLeft + r.clientWidth >= r.scrollWidth - 4); }
+      r.addEventListener('scroll', chk, { passive: true }); chk();
+    });
   }
 
   /* ------------------------------------------------------------ PDP */
@@ -260,7 +303,9 @@
       var s = e.target.closest('select[data-pdp-select]');
       if (s) { var v = D.variants.filter(function (x) { return x.slug === s.value; })[0]; if (v) { cur = v; sync(); } }
     });
+    var gh = $('#gallery-hint');
     track.addEventListener('scroll', function () {
+      if (gh && track.scrollLeft > 8) gh.classList.add('is-gone');
       var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)), n = track.children.length;
       count.textContent = (i + 1) + ' / ' + n;
       $$('button', thumbs).forEach(function (b, k) { b.classList.toggle('is-on', k === i); });
@@ -308,6 +353,24 @@
         $$('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.tab; });
       });
     });
+  }
+  function initReviewFilter() {
+    var w = $('[data-rfilter]'); if (!w) return;
+    var star = 0, fam = '', list = $$('#product-reviews .rev'), cnt = $('[data-rcount]'), none = $('[data-rnone]');
+    function apply() {
+      var n = 0;
+      list.forEach(function (a) {
+        var r = +a.dataset.rating, okS = !star || (star === 3 ? r <= 3 : r === star), okF = !fam || a.dataset.fam === fam;
+        var ok = okS && okF; a.hidden = !ok; if (ok) n++;
+      });
+      if (cnt) cnt.textContent = n + (n === 1 ? ' review' : ' reviews');
+      if (none) none.hidden = n > 0;
+    }
+    w.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-rstar]'); if (!b) return;
+      star = +b.dataset.rstar; $$('[data-rstar]', w).forEach(function (x) { x.classList.toggle('is-on', x === b); }); apply();
+    });
+    var sel = $('[data-rprod]', w); if (sel) sel.addEventListener('change', function () { fam = sel.value; apply(); });
   }
   /* ------------------------------------------------------------ global events */
   document.addEventListener('submit', function (e) {
@@ -413,5 +476,5 @@
     });
   }
 
-  load(); render(); initSearch(); initPdp(); initDots(); initReveal(); initTabs(); initDenseHero(); initContact();
+  load(); render(); initSearch(); initChrome(); initReviewFilter(); initPdp(); initDots(); initReveal(); initTabs(); initDenseHero(); initContact();
 })();

@@ -39,3 +39,18 @@ Labels: CONFIRMED (verified by running it) / PARTIAL / UNVERIFIED / BROKEN / USE
 3. Give the GitHub Issue number/URL for coordination (none was identified to me; `docs/ISSUE_LOG.md` is the interim log).
 4. Revoke the GitHub PAT used for pushing once finished.
 5. Decide commerce-API scope (see ISSUE_LOG, decision D3).
+
+## Phase 3 UX polish (this round)
+Confirmed in browser (Playwright, 390px mobile + 1366px desktop, 0 overflow, no page errors):
+- Mobile hero compressed: category rail, title, before/after, price and Add to bag / Buy now are all above the fold at 390x844. Desktop stays side-by-side.
+- "8 weeks" badge on the AFTER photo. Hero hint reads "View full results" on desktop and "Tap to zoom results" on touch.
+- Verified-only trust strip under the hero: 4.7/5 from 78 reviews (computed from reviews.json), "3000+ happy customers", ISO/GMP, free shipping. The reviewer's "10,000+ customers / 95% satisfaction" is NOT used (not substantiated).
+- Duplicate "Explore all products" section removed. Best Sellers now ends with a "Browse all N products" button.
+- Card badges no longer overlap: rank badge top-left, discount pill bottom-left.
+- Marquee slowed (70s) and static for reduced-motion users. Concern cards have stronger contrast and hover/focus states. Category rail fades at the right edge until scrolled to the end.
+- Mobile header: the search row collapses on scroll down and returns on scroll up or when the search is focused.
+- Bottom nav: Shop / Categories / Bag (with count badge) / Track / Support. Reviews, Best Sellers, Concerns and Journal moved into the Categories sheet.
+- Search: popular and recent searches on focus, an empty-result message with suggestions, recents saved in localStorage.
+- /testimonials: canonical + title + description, new "Product reviews" tab with rating and product filters (52 five-star, 26 four-star; 3-and-below shows the empty message).
+- Swipe affordances: gallery "Swipe" hint on touch (multi-image products only), arrow on the before/after note.
+Not changed / open: add-to-cart toast already existed ("Added to your bag" + View bag) and was verified. The PDP sticky buy bar already existed and was verified to appear after the CTA scrolls away.

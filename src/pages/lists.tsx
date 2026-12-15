@@ -1,6 +1,6 @@
 import { Layout, Icon, ProductCard, Crumbs, SectionHead, Marquee, RitualBanner, countIn } from '../components'
 import {
-  categories, concerns, families, bestSellers, newLaunches, sortFamilies, searchFamilies, beforeAfter, testimonials, reviews, site,
+  categories, concerns, families, bestSellers, newLaunches, sortFamilies, searchFamilies, beforeAfter, testimonials, reviews, site, familyOfSlug,
   type Family, type SortKey, type Category, type Concern, inr,
 } from '../lib/catalog'
 
@@ -142,30 +142,70 @@ export const BestSellers = ({ tab }: { tab: 'best' | 'new' }) => (
   </Layout>
 )
 
-export const ReviewsPage = ({ tab }: { tab: 'stories' | 'ba' }) => (
-  <Layout title="Customer reviews | Vyra Herbals" active="reviews">
-    <div class="wrap">
-      <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Reviews' }]} /><h1 class="h2">What customers say</h1><p class="section__sub">{reviews.length} product reviews and {testimonials.length} testimonials from customers across India.</p></header>
-      <div class="tabs" data-tabs style="margin:10px 0 18px">
-        <button type="button" class={tab === 'stories' ? 'is-on' : ''} data-tab="stories">Testimonials</button>
-        <button type="button" class={tab === 'ba' ? 'is-on' : ''} data-tab="ba">Before &amp; after</button>
-      </div>
-      <div data-panel="stories" hidden={tab !== 'stories'}>
-        {site.testimonialShots.length > 0 && (<div class="tstack">{site.testimonialShots.map((s: string) => (<figure class="shot" data-zoom={s}><img src={s} alt="Customer testimonial" loading="lazy" /></figure>))}</div>)}
-        <div class="reviews-page-grid">
-          {testimonials.map((t) => (
-            <article class="tcard"><span class="rating"><Icon n="star" />{t.rating.toFixed(1)}</span><p style="-webkit-line-clamp:unset">{t.text}</p><footer><span class="tcard__av">{t.name.charAt(0)}</span><span>{t.name}<small>Verified customer</small></span></footer></article>
-          ))}
+export const ReviewsPage = ({ tab }: { tab: 'stories' | 'ba' | 'reviews' }) => {
+  const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : 0
+  const famOf = (slug: string) => familyOfSlug(slug)
+  const withFam = [...reviews]
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .map((r) => ({ r, f: famOf(r.slug) }))
+  const famList = families.filter((f) => withFam.some((x) => x.f?.id === f.id))
+  return (
+    <Layout
+      title="Customer Reviews & Testimonials | Vyra Herbals"
+      desc={`Read ${reviews.length} verified product reviews and ${testimonials.length} customer testimonials for Vyra Herbals herbal hair care, plus real before and after photos.`}
+      active="reviews"
+      canonicalPath="/testimonials"
+    >
+      <div class="wrap">
+        <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Customer reviews' }]} /><h1 class="h2">Customer reviews &amp; testimonials</h1><p class="section__sub">{avg > 0 && <>Rated <b>{avg.toFixed(1)}/5</b> across {reviews.length} product reviews. </>}Plus {testimonials.length} testimonials from customers across India.</p></header>
+        <div class="tabs" data-tabs style="margin:10px 0 18px">
+          <button type="button" class={tab === 'stories' ? 'is-on' : ''} data-tab="stories">Testimonials</button>
+          <button type="button" class={tab === 'reviews' ? 'is-on' : ''} data-tab="reviews">Product reviews</button>
+          <button type="button" class={tab === 'ba' ? 'is-on' : ''} data-tab="ba">Before &amp; after</button>
+        </div>
+        <div data-panel="stories" hidden={tab !== 'stories'}>
+          {site.testimonialShots.length > 0 && (<div class="tstack">{site.testimonialShots.map((s: string) => (<figure class="shot" data-zoom={s}><img src={s} alt="Customer testimonial" loading="lazy" /></figure>))}</div>)}
+          <div class="reviews-page-grid">
+            {testimonials.map((t) => (
+              <article class="tcard"><span class="rating"><Icon n="star" />{t.rating.toFixed(1)}</span><p style="-webkit-line-clamp:unset">{t.text}</p><footer><span class="tcard__av">{t.name.charAt(0)}</span><span>{t.name}<small>Verified customer</small></span></footer></article>
+            ))}
+          </div>
+        </div>
+        <div data-panel="reviews" hidden={tab !== 'reviews'} id="product-reviews">
+          <div class="rfilter" data-rfilter>
+            <button type="button" class="chip-btn is-on" data-rstar="0">All ratings</button>
+            <button type="button" class="chip-btn" data-rstar="5">5 star</button>
+            <button type="button" class="chip-btn" data-rstar="4">4 star</button>
+            <button type="button" class="chip-btn" data-rstar="3">3 and below</button>
+            <label class="sr-only" for="rfilter-product">Filter by product</label>
+            <select id="rfilter-product" data-rprod>
+              <option value="">All products</option>
+              {famList.map((f) => (<option value={f.id}>{f.title}</option>))}
+            </select>
+            <span class="rfilter__count" aria-live="polite" data-rcount>{withFam.length} reviews</span>
+          </div>
+          <div class="reviews-page-grid">
+            {withFam.map(({ r, f }) => (
+              <article class="rev" data-rating={String(r.rating)} data-fam={f?.id || ''}>
+                <span class="rating"><Icon n="star" />{r.rating.toFixed(1)}</span>
+                <p>{r.text}</p>
+                <b>{r.name}</b>
+                <small>{r.date}</small>
+                {f && <a class="rev__for" href={`/product/${f.def.slug}#reviews`}>on {f.title}</a>}
+              </article>
+            ))}
+          </div>
+          <p class="rfilter__none section__sub" data-rnone hidden>No reviews match these filters. Try a different rating or product.</p>
+        </div>
+        <div data-panel="ba" hidden={tab !== 'ba'}>
+          <div class="grid-products">
+            {beforeAfter.map((s, i) => (<figure class="ba__item" style="width:auto" data-zoom={s}><img src={s} alt={`Before and after ${i + 1}`} loading="lazy" width="400" height="400" /></figure>))}
+          </div>
         </div>
       </div>
-      <div data-panel="ba" hidden={tab !== 'ba'}>
-        <div class="grid-products">
-          {beforeAfter.map((s, i) => (<figure class="ba__item" style="width:auto" data-zoom={s}><img src={s} alt={`Before and after ${i + 1}`} loading="lazy" width="400" height="400" /></figure>))}
-        </div>
-      </div>
-    </div>
-  </Layout>
-)
+    </Layout>
+  )
+}
 
 export const TrackOrder = () => (
   <Layout title="Track your order | Vyra Herbals" active="track" noCanonical>
