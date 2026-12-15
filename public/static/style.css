@@ -1436,3 +1436,18 @@ a.contact-card:hover { border-color: var(--ink); }
 .article__shop, .article__more { margin-top: 44px; }
 .article-wrap .blog-grid { grid-template-columns: 1fr; }
 @media (min-width: 640px) { .article-wrap .blog-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 719px) { .about-hero img { max-width: 260px; aspect-ratio: 1/1; } }
+
+/* prose link styling must not leak into buttons / cards placed inside prose */
+.prose a.btn, .prose a.contact-card, .prose .about-prods a, .prose .contact-social a, .prose a.link-more { text-decoration: none; }
+.prose a.btn { color: var(--cream); }
+.prose a.btn--outline { color: var(--ink); }
+.prose a.btn--outline:hover { color: var(--cream); }
+.prose a.contact-card { color: inherit; }
+.prose a.contact-card span { text-decoration: none; }
+.prose .about-prods a { color: inherit; }
+.prose .about-points > li { padding: 14px 16px; }
+.prose .about-points > li::before { display: none; }
+.prose .contact-cards, .prose .contact-grid { gap: 10px; }
+.prose .contact-grid { gap: 22px; }
+.prose .contact-form h2 { margin: 0; }
