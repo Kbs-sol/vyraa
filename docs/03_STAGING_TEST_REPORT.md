@@ -29,3 +29,6 @@ Easebuzz live/test payment, Easebuzz webhook delivery, iCarry booking/AWB, Meta 
 4. Website: add item -> Checkout -> (Fastrr or WhatsApp fallback) -> verify order row, one `stock_movements` row, `order_events` trail.
 5. WhatsApp: message the bot -> product -> qty -> address -> choose Online and COD in turn -> pay with Easebuzz test card -> verify pending -> placed, single stock decrement, WABA `payment_confirmed`.
 6. Replay the Easebuzz success callback twice: confirm no second order/stock movement.
+
+## Round 4 additions
+Full results: `docs/06_QA_REPORT.md`. Build: worker ~340 kB, passes. Edge API tested with curl: health, catalog, ratings, cart validate (unknown SKU, zero quantity, merged duplicates, bad JSON -> 400, unknown route -> 404). Live-ratings fallback tested with a mock Supabase up and down.

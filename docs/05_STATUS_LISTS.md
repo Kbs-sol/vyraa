@@ -7,13 +7,13 @@ Labels: CONFIRMED (verified by running it) / PARTIAL / UNVERIFIED / BROKEN / USE
 - Staging safety: preview is `noindex, nofollow` (meta + X-Robots-Tag), `robots.txt` = `Disallow: /`, sitemap/feed 404 unless `APP_ENV=production` on the production host.
 - Content/legal pages (Privacy, Terms, Shipping, Refund, FAQ, About, Contact, Journal + 9 articles) render in the new design; `/reviews` 301 -> `/testimonials`.
 - Order-placed / payment-failed / Fastrr-return pages render and handle states (browser QA, desktop + mobile, no overflow).
-- Product cards: variant line, rating (`4.8/5 · 25 reviews`, aria-label, link to PDP reviews), "No reviews yet" empty state, "50+ ordered this week".
+- Product cards: variant line, rating (`4.8/5 · 25 reviews`, aria-label, link to PDP reviews), "No reviews yet" empty state, "47+ ordered this week".
 - PDP: BreadcrumbList + Product JSON-LD; AggregateRating only when reviews exist; weekly-orders box below gallery.
 - Cart: coupon field, human error messages (expired / used / min-order / not-applicable / invalid / network), discount + total in summary, trust signals, empty-cart suggestions. Tested with MOCKED backend responses that use the real response shape of `/api/coupon/validate`.
 
 ## Partial
 - Weekly orders: UI + cached loader + SQL function written (`docs/sql/weekly_units_by_sku.sql`). Shows the 50+ floor everywhere today because the function is not yet installed in a Supabase project and `SUPABASE_URL` / `SUPABASE_ANON_KEY` are not set on Pages. Status whitelist in the SQL must be checked against real `orders.status` values.
-- Ratings: computed from the static `src/data/reviews.json` snapshot (78 reviews, copied from the live site). Not yet read from Supabase `reviews` (status=1). Values are real review rows, not invented, but are a build-time snapshot.
+- Ratings: code now reads Supabase `reviews` (status=1) with a static fallback (`src/lib/ratings.ts`). Tested with a mock Supabase only; **Unverified** against the real project, and it stays on the static snapshot until `SUPABASE_URL` and `SUPABASE_ANON_KEY` are set on Pages.
 - Coupon preview calls `BACKEND_ORIGIN/api/coupon/validate`; real behaviour depends on that backend being reachable (CORS) from the Pages domain.
 - Free-shipping progress bar: all orders ship free, so the bar says "Free shipping unlocked" (no threshold to progress towards).
 
@@ -27,8 +27,6 @@ Labels: CONFIRMED (verified by running it) / PARTIAL / UNVERIFIED / BROKEN / USE
 - Meta Pixel, GA4, Microsoft Clarity loaders + events (env-driven). Prod reference files `src/utils/analytics.ts`, `metaCapi.ts`, `Components/Common/AnalyticsLoader.tsx` not yet ported.
 - `llms.txt` / `ai.txt` routes (live site serves both with 200).
 - Phase 3 home/mobile polish: compress mobile hero, sticky search collapse, social proof higher, de-dupe product sections, "View full results" on desktop, 8-weeks badge, badge overlap, marquee speed, concern-card contrast, rail fade, bottom-nav priority, gallery swipe hint, PDP sticky-bar tuning, search empty/popular states, reviews filter.
-- Cloudflare commerce API Worker (`/api/cart/validate`, `/api/orders`, ...): not built. Checkout/orders currently live in the Vercel backend; moving them is a scope decision (below).
-- Full page-by-page QA report for home/shop/search/category/concern/PDP/track-order (screenshots exist in `docs/qa/`, report not written).
 
 ## Broken
 - None known in what was exercised.
@@ -54,3 +52,9 @@ Confirmed in browser (Playwright, 390px mobile + 1366px desktop, 0 overflow, no 
 - /testimonials: canonical + title + description, new "Product reviews" tab with rating and product filters (52 five-star, 26 four-star; 3-and-below shows the empty message).
 - Swipe affordances: gallery "Swipe" hint on touch (multi-image products only), arrow on the before/after note.
 Not changed / open: add-to-cart toast already existed ("Added to your bag" + View bag) and was verified. The PDP sticky buy bar already existed and was verified to appear after the CTA scrolls away.
+
+## Round 4 (this branch): Part 1 UX + Part 2 completion
+Confirmed (browser + curl): PDP 2-column ingredient grid (production Supabase storage images, one-line benefits); "12 weeks / 90 days" everywhere; hero without Before/After pills or 8-weeks badge, per-image zoom, eager images, hair-oil-first link; `/routine` page + kit PDP routine block + nav/footer links; option buttons on every card grid (price, MRP, % OFF, image, link, cart SKU); one `% OFF` badge; bold border on top-4 best sellers; Shop by Concern fixed; Best Sellers arrows (desktop); mobile hero clearance, category fade, short search placeholder; Categories page redesign without "Or shop by concern"; weekly base 47, hidden without reviews; Cloudflare edge API (health, catalog, ratings, cart/validate); live ratings with fallback (mock); JSON-LD for list pages; `docs/06_QA_REPORT.md`, `docs/07_INTEGRATIONS_OPS.md`.
+Partial: live ratings and weekly counts against the real Supabase project; mobile "12-Week Routine" is in the hero badge, footer and Categories sheet quick links but not a 6th bottom-nav tab.
+Unverified: Shiprocket / Easebuzz / iCarry / WABA end to end; Lighthouse.
+User action: set Pages variables (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APP_ENV` on Production only), run `docs/sql/weekly_units_by_sku.sql`, confirm order statuses (Q2), replace placeholder routine copy, give the Issue number, revoke the PAT.

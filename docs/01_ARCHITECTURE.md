@@ -47,6 +47,8 @@ DNS: `www`/apex -> Cloudflare Pages custom domain. `admin` -> CNAME to Vercel (D
 | Concern | Storefront (CF) | Backend (Vercel) | Supabase |
 |---|---|---|---|
 | Catalogue display, SEO, feeds | owns (static snapshot) | - | prices of record |
+| Read-only commerce API (`/api/catalog`, `/api/ratings`, `/api/cart/validate`) | **owns** (Cloudflare, no secrets, works if Vercel is down) | - | - |
+| Ratings / review counts | reads Supabase `reviews` (status=1), static fallback | - | stores |
 | Cart | browser localStorage `vyra_cart_v2` | - | - |
 | Pricing, coupon, COD fee | display only | **owns** (re-prices every order) | stores |
 | Payment verification | - | **owns** (reverse hash + retrieve API + webhook) | stores txn |
@@ -125,3 +127,28 @@ All cron routes require `Authorization: Bearer $CRON_SECRET`. Do **not** disable
 Storefront (Cloudflare Pages -> Settings -> Environment variables; non-secret): `APP_ENV` (`production` only on Production env), `SITE_ORIGIN`, `BACKEND_ORIGIN`, optional `LEGACY_ORIGIN`.
 
 Backend (Vercel): see `admin/.env.example` in the backend repo. Critical: `APP_ENV`, `NEXT_PUBLIC_SITE_ORIGIN`, `NEXT_PUBLIC_BACKEND_ORIGIN`, `STOREFRONT_ORIGINS`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, `CRON_SECRET`, `EASEBUZZ_KEY/SALT/ENV`, `ICARRY_*`, `WHATSAPP_*`, `SHIPROCKET_ENCRYPTION_KEY`, `WHATSAPP_ENABLED`, `WHATSAPP_TEST_ALLOWLIST`.
+
+
+## 10. Decision D3: Cloudflare-native commerce API (implemented as Option A+)
+`src/api.ts` runs in the same Pages Functions worker. It has **no secrets and no service-role key**.
+
+| Route | Purpose | Source of truth |
+|---|---|---|
+| `GET /api/health` | liveness, which data sources are live | - |
+| `GET /api/catalog`, `/api/catalog/:slug` | variants with price/MRP/off%/image/url | build snapshot (drift-checked against Supabase) |
+| `GET /api/ratings` | per-family rating + count, totals, `source: live|static` | Supabase `reviews` status=1, else `reviews.json` |
+| `POST /api/cart/validate` | server-priced lines, subtotal, savings, rejected lines (max 30 lines, qty cap 20, 8 KB body) | build snapshot |
+
+Writes stay on Vercel on purpose: order creation, payment verification, stock ledger, iCarry booking and WhatsApp need secrets and idempotency that already exist and are tested there. Moving them to Cloudflare would mean putting the Supabase service-role key on a public edge worker and re-implementing those guarantees. That is Option B and is **not** done. Cart validation here is advisory (display); the backend still re-prices every order.
+
+## 11. Order state machine (verified against backend code, statuses seen in code)
+`pending -> placed -> confirmed -> shipped -> delivered`; `pending -> failed`; `placed|confirmed -> cancelled`; partial COD uses `cod_pending` / `cod_advance` before `placed`. See section 4 for guarantees. **Unverified:** the exact live `orders.status` strings (see ISSUE_LOG question Q2) because the weekly-orders SQL depends on them.
+
+## 12. Live ratings and weekly orders (storefront side)
+```
+request -> middleware (GET html only) -> loadSocial + loadRatings in parallel
+  live mode? (APP_ENV=production or SOCIAL_PROOF_LIVE=1, and SUPABASE_URL + SUPABASE_ANON_KEY set)
+    no  -> static reviews.json, weekly = 47+
+    yes -> Cache API (30 min) -> memory (5 min) -> Supabase REST (700 ms timeout) -> on error: static fallback
+```
+Verified locally with a mock Supabase: live numbers used when reachable (4.3/5 from 4 reviews, 56+ ordered), static numbers (4.8/5 from 25, 47+) on a cold cache with Supabase down, and the PDP still returned 200 in about 45 ms.

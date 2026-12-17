@@ -7,10 +7,10 @@
 | Canonical / `og:url` | Emitted only on indexable pages; always `SITE_ORIGIN` + path. Utility pages (track, return, order-placed) have none | Confirmed |
 | JSON-LD | Home: Organization + WebSite(SearchAction). PDP: Product + Offer (+ AggregateRating when reviews exist) | Confirmed. Availability is always `InStock` (static snapshot) -> **Partial** until live stock sync exists |
 | `/robots.txt` | Production mirrors live site disallow list (+ `/shiprocket/`) and welcomes the 18 AI crawlers; staging = `Disallow: /` | Confirmed |
-| `/sitemap.xml` | 51 URLs (static pages, 6 categories, 4 concerns, 29 products). **404 on staging**. Valid XML | Confirmed (xmllint) |
+| `/sitemap.xml` | 62 URLs (static pages incl. `/routine`, categories, concerns, products, blogs). **404 on staging**. Valid XML | Confirmed (xmllint) |
 | `/feed.xml` | Merchant/Meta RSS, 29 items, same `g:` fields as live feed. **404 on staging**. Valid XML | Confirmed. Prices = snapshot -> run drift checker before each deploy |
 | Legacy redirects | 9 product/category 301s ported from live `next.config.ts` | Confirmed (one tested live) |
-| Content pages | `/about /blogs /faqs /contact /privacy-policy /terms-conditions` 302 to `LEGACY_ORIGIN`; loop guard returns 404 if the legacy host equals this host | Confirmed. **Action before cutover:** these are still served by the old Next site; see Cutover note |
+| Content pages | `/about /blogs /faqs /contact /privacy-policy /terms-conditions /testimonials /routine` are rendered by this worker (HTTP 200, own meta + JSON-LD). `/reviews` 301 to `/testimonials` | Confirmed (curl) |
 | Edge caching | HTML `s-maxage=600, swr=86400`; feeds/sitemap `s-maxage=3600`; checkout pages `no-store` | Confirmed (headers) |
 | Hero LCP | AVIF/WebP `srcset` (360-1040w), explicit 520x520, `fetchpriority=high` + `<link rel=preload imagesrcset>` for the "Before" image only, "After" is lazy | Confirmed in markup. **Unverified:** Lighthouse/CrUX numbers (need a public URL) |
 | Fonts | Archivo self-hosted (latin + latin-ext woff2, `font-display: swap`), latin preloaded; Newsreader and Google Fonts removed | Confirmed (0 matches) |
@@ -20,3 +20,9 @@ Once `www.vyraherbals.com` points at Cloudflare Pages, the old Next.js site is n
 
 ## Search URL continuity
 Live product URLs use handles such as `/product/VYRA-OIL-200`; the storefront uses the same slugs (case-insensitive match), so product URLs are preserved. `/reviews` now serves content (live site 301s it to `/testimonials`); `/testimonials` redirects to `/reviews`. Decide whether this reversal is acceptable for SEO.
+
+## Update (round 4)
+- `/routine` added to the sitemap (62 URLs in production mode) and `llms.txt`; HowTo + BreadcrumbList JSON-LD.
+- Concern, category and categories pages now emit BreadcrumbList + CollectionPage/ItemList and an explicit canonical path.
+- AggregateRating now follows live review counts when Supabase is configured; absent when a product has no reviews.
+- Timeline copy standardised to 12 weeks / 90 days in titles, descriptions and articles.

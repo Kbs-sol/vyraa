@@ -9,7 +9,7 @@
 | Fastrr checkout hand-off (status->script->token->handler, payment iframe hook, failure guard) | Confirmed in code (ported from prod flow); end-to-end **Unverified** |
 | Native Easebuzz/COD checkout on the new storefront | **Not implemented** (needs login/OTP). Fallback is WhatsApp ordering. Decision needed |
 | Return page `/shiprocket/return`, `/order-placed/:id`, `/payment-failed`, `/track-order` (real iCarry tracking via backend) | Confirmed in code; needs backend running |
-| Coupon entry in cart | **Partial**: `VyraCheckout.validateCoupon` exists, no UI yet; Fastrr session still honours `couponCode` if passed |
+| Coupon entry in cart | Confirmed UI (mocked backend responses); real coupon table **Unverified** |
 | Live price/stock sync | **Partial**: static snapshot + `scripts/catalog-drift.mjs`; no runtime fetch |
 | Backend: single order model, exactly-once stock, shipment lock, WhatsApp COD advance, Easebuzz webhook, crons, CORS | Confirmed (tests/build) |
 | Backend on Vercel / Supabase migration applied | **Requires user action** |
@@ -30,3 +30,8 @@
 * The GitHub PAT used for pushing is stored only in the sandbox credential store: **revoke it now**.
 * Production debug scripts in the prod repo embed an anon JWT: remove/rotate.
 * The test Supabase publishable key appears in this chat; it is public-by-design but treat the project as test-only.
+
+## Round 4 rollback notes
+- Roll back the storefront to commit `d34cb75` (previous verified preview) in Pages -> Deployments if the new cards/routine cause trouble.
+- Live ratings kill switch: unset `SUPABASE_ANON_KEY` (or `SOCIAL_PROOF_LIVE`, on staging) and the site returns to static ratings and 47+.
+- The edge API is read-only; removing `app.route('/api', api)` from `src/index.tsx` disables it without touching checkout (checkout talks to `BACKEND_ORIGIN`).
