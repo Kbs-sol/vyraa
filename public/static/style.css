@@ -1743,3 +1743,5 @@ a.rating:hover small { text-decoration: underline; }
 .routine-note { border-left: 3px solid var(--terra); background: rgba(183,92,52,.07); padding: 12px 14px; border-radius: 6px; font-size: 13.5px; line-height: 1.5; margin: 14px 0; }
 .routine-need { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 10px 0 0; }
 .routine-need li { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; background: var(--paper); }
+/* rail cards must stretch to the tallest card (height:100% blocks flex stretch) */
+.rail > .pcard { height: auto; align-self: stretch; }
