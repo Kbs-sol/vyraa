@@ -16,10 +16,10 @@
 | Fonts | Archivo self-hosted (latin + latin-ext woff2, `font-display: swap`), latin preloaded; Newsreader and Google Fonts removed | Confirmed (0 matches) |
 
 ## Cutover note (important)
-Once `www.vyraherbals.com` points at Cloudflare Pages, the old Next.js site is no longer reachable on that host, so `/about`, `/blogs/*`, `/faqs`, `/contact`, policies and `/testimonials`-style content would 404 (loop guard) instead of redirecting. Before DNS cutover either (a) port those pages into this storefront, or (b) host the old site on a different hostname and set `LEGACY_ORIGIN` to it. This is **Requires user action / decision**; I did not port the blog or policy content.
+Content pages (`/about`, `/blogs`, `/faqs`, `/contact`, policies, `/testimonials`, `/routine`) are now rendered by this storefront, so DNS cutover does not 404 them. `LEGACY_ORIGIN` is only a fallback for paths not served here. **Requires user action:** confirm the copy of legal pages matches what the old site said before cutover.
 
 ## Search URL continuity
-Live product URLs use handles such as `/product/VYRA-OIL-200`; the storefront uses the same slugs (case-insensitive match), so product URLs are preserved. `/reviews` now serves content (live site 301s it to `/testimonials`); `/testimonials` redirects to `/reviews`. Decide whether this reversal is acceptable for SEO.
+Live product URLs use handles such as `/product/VYRA-OIL-200`; the storefront uses the same slugs (case-insensitive match), so product URLs are preserved. `/reviews` 301 redirects to `/testimonials` (canonical), matching the live site.
 
 ## Update (round 4)
 - `/routine` added to the sitemap (62 URLs in production mode) and `llms.txt`; HowTo + BreadcrumbList JSON-LD.
