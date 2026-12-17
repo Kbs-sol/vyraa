@@ -70,7 +70,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
       brand: { '@type': 'Brand', name: 'Vyra Herbals' },
       offers: { '@type': 'Offer', url: `${site0}/product/${p.slug}`, priceCurrency: 'INR', price: p.price, availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'Vyra Herbals' } },
       /* AggregateRating only when real, verified reviews exist */
-      ...(reviews.length ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: f.rating, bestRating: 5, worstRating: 1, reviewCount: reviews.length } } : {}),
+      ...(f.reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: f.rating, bestRating: 5, worstRating: 1, reviewCount: f.reviewCount } } : {}),
     },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbItems.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.n, item: c.u })) },
   ]
@@ -203,10 +203,10 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
           </section>
         )}
 
-        {reviews.length > 0 && (
+        {reviews.length > 0 && f.reviewCount > 0 && (
           <section class="section section--tight" id="reviews" aria-label="Reviews">
-            <h2 class="h2" style="margin-bottom:14px">Customer reviews <small style="font-size:15px;color:var(--muted);font-family:var(--sans)">({reviews.length})</small></h2>
-            <p class="pdp__desc" style="margin:-6px 0 14px">Average {f.rating.toFixed(1)} out of 5 from {reviews.length} customer review{reviews.length === 1 ? '' : 's'}. <a href="/testimonials" style="text-decoration:underline">Read all customer stories</a></p>
+            <h2 class="h2" style="margin-bottom:14px">Customer reviews <small style="font-size:15px;color:var(--muted);font-family:var(--sans)">({f.reviewCount || reviews.length})</small></h2>
+            <p class="pdp__desc" style="margin:-6px 0 14px">Average {f.rating.toFixed(1)} out of 5 from {f.reviewCount} customer review{f.reviewCount === 1 ? '' : 's'}. <a href="/testimonials" style="text-decoration:underline">Read all customer stories</a></p>
             <div class="revlist reviews-page-grid">
               {reviews.slice(0, 6).map((r) => (
                 <article class="rev"><span class="rating"><Icon n="star" />{r.rating.toFixed(1)}</span><p>{r.text}</p><b>{r.name}</b><small>{r.date}</small></article>

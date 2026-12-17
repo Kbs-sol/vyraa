@@ -274,6 +274,35 @@ export const families: Family[] = familyDefs.map((d) => {
   }
 })
 
+/* ---- live ratings (Supabase) overlay: static reviews.json is the fallback ---- */
+export type LiveStat = { n: number; sum: number }
+export type RatingTotals = { avg: number; count: number; source: 'live' | 'static' }
+const r1 = (x: number) => Math.round(x * 10) / 10
+const staticTotals = (): RatingTotals => ({ avg: reviews.length ? r1(reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) : 0, count: reviews.length, source: 'static' })
+let totals: RatingTotals = staticTotals()
+export const ratingTotals = () => totals
+/** byProductId = null restores the static numbers. Keys are products.json ids (= Supabase products.id). */
+export const setLiveRatings = (byProductId: Record<string, LiveStat> | null) => {
+  if (!byProductId) {
+    for (const f of families) {
+      const rs = f.variants.flatMap((v) => reviewsBySlug.get(v.slug.toLowerCase()) || [])
+      f.reviewCount = rs.length
+      f.rating = rs.length ? r1(rs.reduce((a, r) => a + r.rating, 0) / rs.length) : 0
+    }
+    totals = staticTotals()
+    return
+  }
+  let n = 0, sum = 0
+  for (const f of families) {
+    let fn = 0, fs = 0
+    for (const v of f.variants) { const x = byProductId[String(v.product.id)]; if (x) { fn += x.n; fs += x.sum } }
+    f.reviewCount = fn
+    f.rating = fn ? r1(fs / fn) : 0
+    n += fn; sum += fs
+  }
+  totals = { avg: n ? r1(sum / n) : 0, count: n, source: 'live' }
+}
+
 export const familyById = (id: string) => families.find((f) => f.id === id)
 const sku2fam = new Map<string, Family>()
 for (const f of families) for (const v of f.variants) sku2fam.set(v.slug.toLowerCase(), f)

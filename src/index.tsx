@@ -1,6 +1,8 @@
 import { Hono } from 'hono'
 import { setRuntime, runtime, type Bindings } from './env'
 import { loadSocial } from './lib/social'
+import { loadRatings } from './lib/ratings'
+import { api } from './api'
 import llmsTxt from './data/llms.txt?raw'
 import aiTxt from './data/ai.txt?raw'
 import { robotsTxt, sitemapXml, feedXml } from './seo'
@@ -16,7 +18,7 @@ const app = new Hono<{ Bindings: Bindings }>()
 /* Per-request runtime config + environment safety headers */
 app.use('*', async (c, next) => {
   const rt = setRuntime(c.env, new URL(c.req.url))
-  if (!/^\/(static|api)\//.test(rt.path) && !/\.[a-z0-9]+$/i.test(rt.path)) await loadSocial(c.env as any, new URL(c.req.url).origin)
+  if (c.req.method === 'GET' && !/^\/static\//.test(rt.path) && !/\.[a-z0-9]+$/i.test(rt.path)) { const o = new URL(c.req.url).origin; await Promise.all([loadSocial(c.env as any, o), loadRatings(c.env as any, o)]) }
   await next()
   if (!rt.indexable) c.header('X-Robots-Tag', 'noindex, nofollow')
   const ct = c.res.headers.get('content-type') || ''
@@ -26,6 +28,9 @@ app.use('*', async (c, next) => {
     c.header('Cache-Control', priv ? 'no-store' : 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400')
   }
 })
+
+/* Cloudflare-native commerce API (read/validate layer, no secrets) */
+app.route('/api', api)
 
 /* Legacy URLs -> canonical (301), carried over from the live site's next.config.ts */
 const LEGACY: Record<string, string> = {

@@ -1,8 +1,17 @@
+import { runtime } from '../env'
 import { Layout, Icon, ProductCard, Crumbs, SectionHead, Marquee, RitualBanner, countIn } from '../components'
 import {
-  categories, concerns, families, bestSellers, newLaunches, sortFamilies, searchFamilies, beforeAfter, testimonials, reviews, site, familyOfSlug,
+  categories, concerns, families, ratingTotals, bestSellers, newLaunches, sortFamilies, searchFamilies, beforeAfter, testimonials, reviews, site, familyOfSlug,
   type Family, type SortKey, type Category, type Concern, inr, productsIn,
 } from '../lib/catalog'
+
+const listLd = (name: string, path: string, crumbs: [string, string][], list: Family[]) => {
+  const o = runtime().siteOrigin
+  return [
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Home', '/'], ...crumbs].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: o + u })) },
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name, url: o + path, mainEntity: { '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.map((f, i) => ({ '@type': 'ListItem', position: i + 1, url: o + '/product/' + f.def.slug, name: f.title })) } },
+  ]
+}
 
 const SORTS: [SortKey, string][] = [['featured', 'Featured'], ['best', 'Best selling'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['rating', 'Top rated']]
 const Sort = ({ cur }: { cur: SortKey }) => (
@@ -40,7 +49,7 @@ export const Shop = ({ sort }: { sort: SortKey }) => (
 export const CategoryPage = ({ c, sort }: { c: Category; sort: SortKey }) => {
   const list = families.filter((f) => f.category === c.slug)
   return (
-    <Layout title={`${c.name} | Vyra Herbals`} desc={c.blurb} active="categories">
+    <Layout title={`${c.name} | Vyra Herbals`} desc={c.blurb} active="categories" canonicalPath={`/category/${c.slug}`} ld={listLd(c.name, `/category/${c.slug}`, [['Categories', '/categories'], [c.name, `/category/${c.slug}`]], list)}>
       <div class="wrap">
         <header class="page-head">
           <Crumbs items={[{ href: '/', label: 'Home' }, { href: '/categories', label: 'Categories' }, { label: c.name }]} />
@@ -57,7 +66,7 @@ export const CategoryPage = ({ c, sort }: { c: Category; sort: SortKey }) => {
 }
 
 export const CategoriesPage = () => (
-  <Layout title="Shop by Category | Vyra Herbals" desc="Browse Vyra Herbals by category: hair oil, shampoo, combos, kits, masks and herbs, combs and tools. Prices, sizes and what each one is for." active="categories">
+  <Layout title="Shop by Category | Vyra Herbals" desc="Browse Vyra Herbals by category: hair oil, shampoo, combos, kits, masks and herbs, combs and tools. Prices, sizes and what each one is for." active="categories" canonicalPath="/categories" ld={listLd('Shop by category', '/categories', [['Categories', '/categories']], [])}>
     <div class="wrap">
       <header class="page-head">
         <Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Categories' }]} />
@@ -105,7 +114,7 @@ export const ConcernsPage = () => (
 export const ConcernPage = ({ c, sort }: { c: Concern; sort: SortKey }) => {
   const list = c.families.map((id) => families.find((f) => f.id === id)!).filter(Boolean)
   return (
-    <Layout title={`${c.name} care | Vyra Herbals`} desc={c.intro} active="categories">
+    <Layout title={`${c.name} care | Vyra Herbals`} desc={c.intro} active="categories" canonicalPath={`/concern/${c.slug}`} ld={listLd(c.name, `/concern/${c.slug}`, [['Concerns', '/concerns'], [c.name, `/concern/${c.slug}`]], list)}>
       <div class="wrap">
         <header class="page-head">
           <Crumbs items={[{ href: '/', label: 'Home' }, { href: '/concerns', label: 'Concerns' }, { label: c.name }]} />
@@ -156,7 +165,7 @@ export const BestSellers = ({ tab }: { tab: 'best' | 'new' }) => (
 )
 
 export const ReviewsPage = ({ tab }: { tab: 'stories' | 'ba' | 'reviews' }) => {
-  const avg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : 0
+  const tot = ratingTotals(), avg = tot.avg
   const famOf = (slug: string) => familyOfSlug(slug)
   const withFam = [...reviews]
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
@@ -165,12 +174,12 @@ export const ReviewsPage = ({ tab }: { tab: 'stories' | 'ba' | 'reviews' }) => {
   return (
     <Layout
       title="Customer Reviews & Testimonials | Vyra Herbals"
-      desc={`Read ${reviews.length} verified product reviews and ${testimonials.length} customer testimonials for Vyra Herbals herbal hair care, plus real before and after photos.`}
+      desc={`Read ${tot.count} verified product reviews and ${testimonials.length} customer testimonials for Vyra Herbals herbal hair care, plus real before and after photos.`}
       active="reviews"
       canonicalPath="/testimonials"
     >
       <div class="wrap">
-        <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Customer reviews' }]} /><h1 class="h2">Customer reviews &amp; testimonials</h1><p class="section__sub">{avg > 0 && <>Rated <b>{avg.toFixed(1)}/5</b> across {reviews.length} product reviews. </>}Plus {testimonials.length} testimonials from customers across India.</p></header>
+        <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Customer reviews' }]} /><h1 class="h2">Customer reviews &amp; testimonials</h1><p class="section__sub">{avg > 0 && <>Rated <b>{avg.toFixed(1)}/5</b> across {tot.count} product reviews. </>}Plus {testimonials.length} testimonials from customers across India.</p></header>
         <div class="tabs" data-tabs style="margin:10px 0 18px">
           <button type="button" class={tab === 'stories' ? 'is-on' : ''} data-tab="stories">Testimonials</button>
           <button type="button" class={tab === 'reviews' ? 'is-on' : ''} data-tab="reviews">Product reviews</button>

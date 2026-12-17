@@ -2,7 +2,7 @@ import {
   Layout, Icon, Marquee, ProductCard, SectionHead, countIn,
 } from '../components'
 import {
-  categories, concerns, bestSellers, families, beforeAfter, stories, testimonials, site, productBySlug, inr, off, reviews,
+  categories, concerns, bestSellers, families, ratingTotals, beforeAfter, stories, testimonials, site, productBySlug, inr, off, reviews,
 } from '../lib/catalog'
 
 const EMOJI: Record<string, string> = { 'hair-fall': '\u{1F33F}', 'hair-growth': '\u2728', dandruff: '\u2744\uFE0F', 'dry-damage': '\u{1F4A7}' }
@@ -18,7 +18,7 @@ export const Home = () => {
   const oil = productBySlug('VYRA-OIL-100')!
   const best = bestSellers().slice(0, 8)
   /* verified figures only: derived from the reviews dataset shipped with the site */
-  const revAvg = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : 0
+  const rt = ratingTotals(), revAvg = rt.avg
   return (
     <Layout
       title="Vyra Herbals | Truth in Every Drop"
@@ -128,7 +128,7 @@ export const Home = () => {
       {/* 2b. social proof strip (verified figures only) */}
       <section class="trustbar wrap" aria-label="Why customers trust Vyra">
         <ul>
-          {revAvg > 0 && <li><Icon n="star" /><span><b>{revAvg.toFixed(1)}/5</b> from {reviews.length} customer reviews</span></li>}
+          {revAvg > 0 && <li><Icon n="star" /><span><b>{revAvg.toFixed(1)}/5</b> from {rt.count} customer reviews</span></li>}
           <li><Icon n="heart" /><span><b>3000+</b> happy customers</span></li>
           <li><Icon n="shield" /><span><b>ISO 9001:2015</b> &amp; GMP certified</span></li>
           <li><Icon n="truck" /><span><b>Free shipping</b> across India</span></li>
