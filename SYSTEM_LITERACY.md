@@ -50,7 +50,7 @@ storefront and Supabase do the whole sale. Vercel is the back office.
 | Variants, families, categories, concerns | `src/lib/catalog.ts` (`familyDefs`, `categories`, `concerns`) |
 | Ingredient images and one-line benefits | `src/data/ingredients.json` (keyed by product slug) |
 | Routine copy (kit PDPs and `/routine`) | `src/data/routine.ts` only |
-| Product card markup | `ProductCard` / `VariantRows` in `src/components.tsx`; behaviour in `public/static/app.js` (`pickOption`, `applyVariant`) |
+| Product card markup | `ProductCard` / `VariantSelect` / `optLabel` in `src/components.tsx`; behaviour in `public/static/app.js` (`applyVariant`, the `change` handler for `select[data-vselect]`) |
 | Cart behaviour, coupon UI, search | `public/static/app.js` |
 | Checkout hand-off, return page, order page | `public/static/checkout.js` and `src/pages/checkout.tsx` |
 | Ratings source | `src/lib/ratings.ts` (live) + `src/data/reviews.json` (fallback) |
@@ -63,9 +63,19 @@ storefront and Supabase do the whole sale. Vercel is the back office.
 
 ## 4. Conventions that are not obvious
 
-- **Card variant data** is serialised on the article as `data-v` / `data-sel`.
-  The client only switches among SKUs that exist in the catalogue, so it cannot
-  invent a price.
+- **Card variants are a dropdown.** Every card renders one server-side
+  `<select class="vdrop" data-vselect>` (a static label when a product has a
+  single SKU). Each `<option value=SKU>` is a real catalogue SKU, so the client
+  cannot invent a price. `applyVariant` updates `[data-role=price|mrp|off|img|link|add]`.
+  Keep option labels short (`optLabel`): they must fit a 2-column phone card.
+- **Shop filters** are client-side show/hide by `data-cat`, with
+  `history.replaceState('?cat=')`. The server also honours `?cat=` so reload and
+  shared links keep the filter; the active chip is scrolled into view (`centerChip`).
+- **The header has no scroll JavaScript.** It is plain `position: sticky` with a
+  solid background. A scroll-driven collapse once caused a layout-shift feedback
+  loop (flashing); do not reintroduce it. The mobile search row sits below the
+  header and the header has a search icon linking to `/search`.
+- **Wording:** the basket is called the **cart** everywhere (button, drawer, nav).
 - **The cart** stores `{sku, qty}` in `localStorage` under `vyra_cart_v2`.
   Prices are looked up from the catalogue and re-priced by the server at
   checkout.

@@ -58,3 +58,18 @@ Confirmed (browser + curl): PDP 2-column ingredient grid (production Supabase st
 Partial: live ratings and weekly counts against the real Supabase project; mobile "12-Week Routine" is in the hero badge, footer and Categories sheet quick links but not a 6th bottom-nav tab.
 Unverified: Shiprocket / Easebuzz / iCarry / WABA end to end; Lighthouse.
 User action: set Pages variables (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `APP_ENV` on Production only), run `docs/sql/weekly_units_by_sku.sql`, confirm order statuses (Q2), replace placeholder routine copy, give the Issue number, revoke the PAT.
+
+## Round 5 (this branch): owner feedback, journey audit, SEO
+Supersedes the Phase 3 notes above where they differ (the mobile search row no longer collapses on scroll; the basket is now called "cart").
+
+Confirmed in browser (Playwright, Pixel 7 + 390px + 1366px; qa6, hdr, p4, p5 suites, 0 JS errors):
+- Variant picker is a dropdown on every product card (short labels, no truncation); price, MRP, % off, image, link and add-to-cart SKU follow the selection.
+- Hero product is the Healthy Hair Kit (Rs 729, MRP Rs 999) with a "what's in the kit" line; hero-to-trust-bar gap 90px -> 14px.
+- Shop all: filter chips keep their place (active chip scrolled into view), `?cat=` survives reload and sort, `/category/{slug}` is the canonical for a filtered view.
+- Cards are one height per grid (equal-height rows, 497px on mobile).
+- Header flashing fixed: root cause was the scroll-driven collapse of the search row inside the sticky header (height 129<->59, 320 class toggles in a scroll). Removed; 0 toggles, constant 59px.
+- Journey fixes from the audit: PDP "N ordered this week" line no longer overlapped by the image counter/Swipe hint; "bag/Add to bag" -> "cart/Add to cart" everywhere; cart drawer now has a "Prefer to order on WhatsApp?" link (prefilled message with items, total, coupon).
+- SEO: titles <=66 chars, descriptions 104-157 chars on all indexable pages; canonical + `og:*` + `twitter:*` + `og:image:alt` + `og:locale en_IN` on every page; `/search` and `/track-order` are `noindex, follow` with no canonical; filtered shop canonicalises to the category; Product JSON-LD has url/mpn/category; Organization has contactPoint + address; sitemap 62 URLs, robots.txt valid (production-mode simulation).
+
+Unverified: real Supabase data in the cards, Shiprocket Fastrr / Easebuzz / courier / WABA end-to-end (no live credentials used), Lighthouse / Core Web Vitals on the real Cloudflare edge, Google Rich Results validation.
+Open: commerce functions on Cloudflare are still "Target" in `docs/01_ARCHITECTURE.md`.

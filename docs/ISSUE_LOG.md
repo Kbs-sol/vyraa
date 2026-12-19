@@ -26,3 +26,9 @@
 - Which GitHub Issue is the coordination log?
 - Q2 Are order `status` values for paid orders exactly: placed, confirmed, paid, processing, shipped, out_for_delivery, delivered, completed?
 - Should staging show real weekly counts (`SOCIAL_PROOF_LIVE=1`) or always the floor?
+
+## Round 5 (owner feedback, 10 items)
+- Done: dropdown variants on cards; Healthy Hair Kit hero; shop filter state; hero gap; equal card sizes; SEO/meta review; journey audit; header flashing (root cause: scroll-driven search-row collapse); docs synced to `docs/00_OBJECTIVE.md`.
+- D8 The basket is "cart" in all UI copy (was a mix of bag/cart).
+- D9 The cart drawer offers a WhatsApp order link as a visible fallback (objective: WhatsApp when checkout cannot start). It never marks an order paid.
+- Q0 still open: which GitHub Issue number is the coordination log?

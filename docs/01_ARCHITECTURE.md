@@ -133,9 +133,9 @@ The renderer reads the catalogue from Supabase (see section 4).
 
 ### Step 3: choose
 
-- Variant state lives on the card as `data-v` / `data-sel`. The client
-  (`public/static/app.js`) can only switch between SKUs that exist in the
-  catalogue, so it cannot invent a price.
+- Variants are chosen from a `<select data-vselect>` dropdown on every card;
+  each option is a real catalogue SKU. The client (`public/static/app.js`) can
+  only switch between those SKUs, so it cannot invent a price.
 - The cart is `{sku, qty}` in `localStorage` under `vyra_cart_v2`. The browser
   never stores a price as truth.
 - `POST /api/cart/validate` re-reads every line from Supabase and returns
