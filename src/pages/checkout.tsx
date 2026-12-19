@@ -47,7 +47,7 @@ export const PaymentFailed = () => (
       <span class="result-icon result-icon--fail" aria-hidden="true"><Icon n="x" /></span>
       <h1 class="h2">Your payment did not go through</h1>
       <p class="section__sub">No order has been placed and you have not been charged for this attempt. If an amount was debited, your bank reverses it automatically, usually within 5 to 7 working days.</p>
-      <p class="result-reassure"><Icon n="shield" /> Your bag is saved. You can try again with the same items.</p>
+      <p class="result-reassure"><Icon n="shield" /> Your cart is saved. You can try again with the same items.</p>
       <div class="result-actions">
         <button type="button" class="btn" id="pf-retry"><Icon n="lock" /> Retry payment</button>
         <a class="btn btn--outline" id="pf-support" href={wa('Hi Vyra Herbals, my payment failed while ordering. Can you help me complete my order?')} rel="noopener"><Icon n="headset" /> Contact support</a>

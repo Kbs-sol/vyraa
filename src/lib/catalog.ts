@@ -416,7 +416,7 @@ export const sizeLine = (f: Family, v: Variant) => {
 }
 export const eyebrowOf = (f: Family) =>
   ({
-    'hair-oil': 'Pre-wash oil', shampoo: 'Shampoo', 'oil-shampoo-combo': 'Hair oil and shampoo', 'shampoo-massager-combo': 'Shampoo and tool',
+    'hair-oil': 'Pre-wash oil', shampoo: 'Shampoo', 'oil-shampoo-combo': 'Oil + shampoo', 'shampoo-massager-combo': 'Shampoo + tool',
     'hair-care-kit': 'Kit', 'scalp-care-kit': 'Kit', 'hair-growth-kit': 'Kit', 'all-in-one-kit': 'All-in-one kit', 'healthy-hair-kit': 'Three-step kit',
     'mask-powder': 'Weekly mask', rosemary: 'Herb', 'neem-combs': 'Wooden comb', 'scalp-massager': 'Tool',
   } as Record<string, string>)[f.id] || ''

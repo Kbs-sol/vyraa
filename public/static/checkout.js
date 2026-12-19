@@ -235,7 +235,7 @@
       .catch(function () {});
   }
 
-  /* payment failed: retry with the saved bag (prices and stock are re-validated by the backend) */
+  /* payment failed: retry with the saved cart (prices and stock are re-validated by the backend) */
   function paymentFailed(mount) {
     var btn = $('#pf-retry', mount), note = $('#pf-note', mount);
     var oid = new URLSearchParams(location.search).get('oid');
@@ -280,7 +280,7 @@
     var o = $('#op-mount'); if (o) orderPlaced(o);
     var pf = $('#pf-mount'); if (pf) paymentFailed(pf);
     var t = $('#track-form'); if (t) trackForm(t);
-    // warm the Fastrr script once the visitor shows intent (opening the bag)
+    // warm the Fastrr script once the visitor shows intent (opening the cart)
     document.addEventListener('click', function w(e) { if (e.target.closest('[data-open="cart"],[data-checkout]')) { status().then(function (s) { if (s.enabled) loadScript(s).catch(function () {}); }); document.removeEventListener('click', w); } });
   });
 })();

@@ -72,7 +72,7 @@ app.get('/payment-failed', (c) => c.html(<PaymentFailed />))
 const sortOf = (v?: string): SortKey => (['best', 'price-asc', 'price-desc', 'rating'].includes(v || '') ? (v as SortKey) : 'featured')
 
 app.get('/', (c) => c.html(<Home />))
-app.get('/shop', (c) => c.html(<Shop sort={sortOf(c.req.query('sort'))} />))
+app.get('/shop', (c) => { const cat = c.req.query('cat'); return c.html(<Shop sort={sortOf(c.req.query('sort'))} cat={cat && categoryBySlug(cat) ? cat : undefined} />) })
 app.get('/categories', (c) => c.html(<CategoriesPage />))
 app.get('/concerns', (c) => c.html(<ConcernsPage />))
 app.get('/category/:slug', (c) => {

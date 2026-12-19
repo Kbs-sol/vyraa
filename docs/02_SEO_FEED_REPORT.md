@@ -1,5 +1,12 @@
 # SEO and feed report (storefront)
 
+> **Historical record - 2026-12-17, pre-cutover build.** It stays as the
+> evidence that the **pages** are right: SEO tags, JSON-LD, feeds, cache
+> headers and the legacy 301s. It is **not** a description of the target
+> architecture - that is `docs/01_ARCHITECTURE.md`. The cutover note at the
+> bottom still describes the live site as the one being replaced; read it as
+> a pre-cutover statement.
+
 | Item | Behaviour | Status |
 |---|---|---|
 | Robots meta | `index, follow, max-image-preview:large` only when `APP_ENV=production` **and** host = `SITE_ORIGIN` host (or www/apex twin). Anything else, including missing vars, is `noindex, nofollow` | Confirmed (curl, both modes) |

@@ -64,9 +64,12 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
   const notes = noteLines(p)
   const site0 = runtime().siteOrigin
   const crumbItems = [{ n: 'Home', u: site0 + '/' }, { n: 'Shop', u: site0 + '/shop' }, ...(cat ? [{ n: cat.name, u: `${site0}/category/${cat.slug}` }] : []), { n: f.title, u: `${site0}/product/${p.slug}` }]
+  const flat = p.desc.replace(/\s+/g, ' ').trim()
+  const lead = `${p.name}: \u20B9${p.price}${p.mrp && p.mrp > p.price ? ` (MRP \u20B9${p.mrp})` : ''}. `
+  const seoDesc = (lead + flat).slice(0, 158).replace(/\s+\S*$/, '').replace(/[,;:\u2013-]\s*$/, '') + '\u2026'
   const ld = [
     {
-      '@context': 'https://schema.org', '@type': 'Product', name: p.name, image: p.images, description: p.desc, sku: p.sku,
+      '@context': 'https://schema.org', '@type': 'Product', name: p.name, url: `${site0}/product/${p.slug}`, image: p.images, description: flat, sku: p.sku, mpn: p.sku, category: cat?.name,
       brand: { '@type': 'Brand', name: 'Vyra Herbals' },
       offers: { '@type': 'Offer', url: `${site0}/product/${p.slug}`, priceCurrency: 'INR', price: p.price, availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'Vyra Herbals' } },
       /* AggregateRating only when real, verified reviews exist */
@@ -75,18 +78,20 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbItems.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.n, item: c.u })) },
   ]
   return (
-    <Layout title={`${p.name} | Vyra Herbals`} desc={p.desc.slice(0, 160)} active="shop" buybar image={p.images[0]} ld={ld}>
+    <Layout title={`${p.name} | Vyra Herbals`} desc={seoDesc} active="shop" buybar image={p.images[0]} imageAlt={`${p.name} by Vyra Herbals`} ogType="product" head={<><meta property="product:price:amount" content={String(p.price)} /><meta property="product:price:currency" content="INR" /><meta property="product:availability" content="in stock" /><meta property="product:brand" content="Vyra Herbals" /></>} ld={ld}>
       <div class="wrap">
         <Crumbs items={[{ href: '/', label: 'Home' }, { href: '/shop', label: 'Shop' }, ...(cat ? [{ href: `/category/${cat.slug}`, label: cat.name }] : []), { label: f.title }]} />
         <div class="pdp" id="pdp">
           <div class="gallery">
-            <div class="gallery__track" id="gallery-track">
-              {p.images.map((s, i) => (
-                <div class="gallery__slide"><img src={s} alt={`${p.name} - image ${i + 1}`} width="800" height="800" loading={i ? 'lazy' : 'eager'} /></div>
-              ))}
+            <div class="gallery__stage">
+              <div class="gallery__track" id="gallery-track">
+                {p.images.map((s, i) => (
+                  <div class="gallery__slide"><img src={s} alt={`${p.name} - image ${i + 1}`} width="800" height="800" loading={i ? 'lazy' : 'eager'} /></div>
+                ))}
+              </div>
+              <span class="gallery__count" id="gallery-count">1 / {p.images.length}</span>
+              {p.images.length > 1 && <span class="gallery__hint" id="gallery-hint" aria-hidden="true"><Icon n="arrow" /> Swipe</span>}
             </div>
-            <span class="gallery__count" id="gallery-count">1 / {p.images.length}</span>
-            {p.images.length > 1 && <span class="gallery__hint" id="gallery-hint" aria-hidden="true"><Icon n="arrow" /> Swipe</span>}
             <div class="thumbs" id="thumbs">
               {p.images.map((s, i) => (
                 <button type="button" data-th={i} class={i ? '' : 'is-on'} aria-label={`Image ${i + 1}`}><img src={s} alt="" width="68" height="68" /></button>

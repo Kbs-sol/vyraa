@@ -13,16 +13,17 @@ const listLd = (name: string, path: string, crumbs: [string, string][], list: Fa
   ]
 }
 
+const SEO_CAT: Record<string, [string, string]> = {"hair-oil": ["Herbal Hair Oil for Hair Fall & Growth", "Slow-infused herbal hair oil with nine botanicals in 100 ml, 200 ml and 500 ml, plus value packs. Handmade in Telangana. Free shipping across India."], "shampoo": ["Sulphate-Free Herbal Shampoo", "Sulphate-free, paraben-free herbal shampoo that cleanses the scalp gently without stripping moisture. 200 ml and 500 ml. Free shipping across India."], "combos": ["Hair Oil + Shampoo Combos", "Pair herbal hair oil with shampoo in the sizes you need and save versus buying separately. Handmade in Telangana. Free shipping across India."], "kits": ["Herbal Hair Care Kits & Routines", "Complete herbal hair care kits for hair fall, growth and scalp care: oil, shampoo, mask and tools in one pack. Follow the 12-week routine. Free shipping."], "herbs-masks": ["Herbal Hair Mask Powder & Rosemary", "Herbal hair mask powder and dried rosemary leaves for a weekly scalp and hair ritual. Natural, handmade, free shipping across India."], "combs-tools": ["Neem Wood Combs & Scalp Massager", "Neem wood combs and a silicone scalp massager to support your oiling and washing routine. Free shipping across India."]}
 const SORTS: [SortKey, string][] = [['featured', 'Featured'], ['best', 'Best selling'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['rating', 'Top rated']]
 const Sort = ({ cur }: { cur: SortKey }) => (
   <select class="select" data-sort aria-label="Sort products">
     {SORTS.map(([k, l]) => (<option value={k} selected={k === cur}>{l}</option>))}
   </select>
 )
-const Chips = ({ cur }: { cur?: string }) => (
-  <div class="chips">
-    <a class={`chip-btn${!cur ? ' is-on' : ''}`} href="/shop">All</a>
-    {categories.map((c) => (<a class={`chip-btn${cur === c.slug ? ' is-on' : ''}`} href={`/category/${c.slug}`}>{c.name}</a>))}
+const Chips = ({ cur, live }: { cur?: string; live?: boolean }) => (
+  <div class="chips" data-filter={live ? '' : undefined} role="navigation" aria-label="Filter by category">
+    <a class={`chip-btn${!cur ? ' is-on' : ''}`} href="/shop" data-cat="" aria-current={!cur ? 'true' : undefined}>All</a>
+    {categories.map((c) => (<a class={`chip-btn${cur === c.slug ? ' is-on' : ''}`} href={live ? `/shop?cat=${c.slug}` : `/category/${c.slug}`} data-cat={c.slug} aria-current={cur === c.slug ? 'true' : undefined}>{c.name}</a>))}
   </div>
 )
 const Grid = ({ list }: { list: Family[] }) =>
@@ -30,26 +31,32 @@ const Grid = ({ list }: { list: Family[] }) =>
     <div class="empty"><p>No products found.</p><a class="btn btn--sm" href="/shop">Browse everything</a></div>
   )
 
-export const Shop = ({ sort }: { sort: SortKey }) => (
-  <Layout title="Shop the collection | Vyra Herbals" active="shop">
-    <div class="wrap">
-      <header class="page-head">
-        <Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Shop' }]} />
-        <h1 class="h2">Shop the collection</h1>
-        <p class="section__sub">{families.length} herbal products, hand-blended in Telangana, India. Free shipping across India.</p>
-      </header>
-      <Chips />
-      <div class="toolbar"><span>{families.length} products</span><Sort cur={sort} /></div>
-      <Grid list={sortFamilies(families, sort)} />
-      <RitualBanner />
-    </div>
-  </Layout>
-)
+export const Shop = ({ sort, cat }: { sort: SortKey; cat?: string }) => {
+  const shown = cat ? families.filter((f) => f.category === cat).length : families.length
+  return (
+    <Layout title="Shop Herbal Hair Oil, Shampoo & Kits | Vyra Herbals" desc="Shop all Vyra Herbals hair care: herbal hair oil, shampoo, combos, kits, masks and scalp tools. Handmade in Telangana, India. Free shipping across India." active="shop" canonicalPath={cat ? `/category/${cat}` : '/shop'} ld={listLd('Shop all products', '/shop', [['Shop', '/shop']], families)}>
+      <div class="wrap">
+        <header class="page-head">
+          <Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Shop' }]} />
+          <h1 class="h2">Shop the collection</h1>
+          <p class="section__sub">{families.length} herbal products, hand-blended in Telangana, India. Free shipping across India.</p>
+        </header>
+        <Chips live cur={cat} />
+        <div class="toolbar"><span data-count>{shown} {shown === 1 ? 'product' : 'products'}</span><Sort cur={sort} /></div>
+        <div class="grid-products" data-shop-grid>
+          {sortFamilies(families, sort).map((f, i) => (<ProductCard f={f} eager={i < 4} hidden={!!cat && f.category !== cat} />))}
+        </div>
+        <div class="empty" data-empty hidden><p>No products in this category.</p><a class="btn btn--sm" href="/shop">Browse everything</a></div>
+        <RitualBanner />
+      </div>
+    </Layout>
+  )
+}
 
 export const CategoryPage = ({ c, sort }: { c: Category; sort: SortKey }) => {
   const list = families.filter((f) => f.category === c.slug)
   return (
-    <Layout title={`${c.name} | Vyra Herbals`} desc={c.blurb} active="categories" canonicalPath={`/category/${c.slug}`} ld={listLd(c.name, `/category/${c.slug}`, [['Categories', '/categories'], [c.name, `/category/${c.slug}`]], list)}>
+    <Layout title={`${SEO_CAT[c.slug]?.[0] || c.name} | Vyra Herbals`} desc={SEO_CAT[c.slug]?.[1] || c.blurb} active="categories" canonicalPath={`/category/${c.slug}`} ld={listLd(c.name, `/category/${c.slug}`, [['Categories', '/categories'], [c.name, `/category/${c.slug}`]], list)}>
       <div class="wrap">
         <header class="page-head">
           <Crumbs items={[{ href: '/', label: 'Home' }, { href: '/categories', label: 'Categories' }, { label: c.name }]} />
@@ -103,7 +110,7 @@ const ConcernTile = ({ c }: { c: Concern }) => (
 )
 
 export const ConcernsPage = () => (
-  <Layout title="Shop by concern | Vyra Herbals" active="categories">
+  <Layout title="Hair Care by Concern: Hair Fall, Growth, Dandruff | Vyra Herbals" desc="Find the right herbal routine for hair loss, hair growth, dandruff or dry and damaged hair. Each concern lists the products that fit and how to use them." active="categories" canonicalPath="/concerns" ld={listLd('Shop by concern', '/concerns', [['Concerns', '/concerns']], [])}>
     <div class="wrap">
       <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Concerns' }]} /><h1 class="h2">Shop by concern</h1></header>
       <div class="concerns__grid">{concerns.map((c) => <ConcernTile c={c} />)}</div>
@@ -114,7 +121,7 @@ export const ConcernsPage = () => (
 export const ConcernPage = ({ c, sort }: { c: Concern; sort: SortKey }) => {
   const list = c.families.map((id) => families.find((f) => f.id === id)!).filter(Boolean)
   return (
-    <Layout title={`${c.name} care | Vyra Herbals`} desc={c.intro} active="categories" canonicalPath={`/concern/${c.slug}`} ld={listLd(c.name, `/concern/${c.slug}`, [['Concerns', '/concerns'], [c.name, `/concern/${c.slug}`]], list)}>
+    <Layout title={`Herbal Care for ${c.name} | Vyra Herbals`} desc={`${c.intro} ${list.length} products. Free shipping across India.`} active="categories" canonicalPath={`/concern/${c.slug}`} ld={listLd(c.name, `/concern/${c.slug}`, [['Concerns', '/concerns'], [c.name, `/concern/${c.slug}`]], list)}>
       <div class="wrap">
         <header class="page-head">
           <Crumbs items={[{ href: '/', label: 'Home' }, { href: '/concerns', label: 'Concerns' }, { label: c.name }]} />
@@ -135,7 +142,7 @@ export const ConcernPage = ({ c, sort }: { c: Concern; sort: SortKey }) => {
 export const Search = ({ q }: { q: string }) => {
   const list = q ? searchFamilies(q) : []
   return (
-    <Layout title={`Search${q ? `: ${q}` : ''} | Vyra Herbals`} active="shop" q={q}>
+    <Layout title={`Search${q ? `: ${q}` : ''} | Vyra Herbals`} desc="Search Vyra Herbals herbal hair oil, shampoo, kits and tools." active="shop" q={q} noindex>
       <div class="wrap">
         <header class="page-head"><h1 class="h2">{q ? `Results for \u201C${q}\u201D` : 'Search'}</h1><p class="section__sub">{q ? `${list.length} ${list.length === 1 ? 'product' : 'products'} found` : 'Type a product, ingredient or concern above.'}</p></header>
         {q && <Grid list={list} />}
@@ -151,7 +158,7 @@ export const Search = ({ q }: { q: string }) => {
 }
 
 export const BestSellers = ({ tab }: { tab: 'best' | 'new' }) => (
-  <Layout title="Best sellers and new launches | Vyra Herbals" active="best">
+  <Layout title="Best Selling Herbal Hair Care & New Launches | Vyra Herbals" desc="See what customers buy most: Vyra herbal hair oil, shampoo and kits, plus our newest launches. Rated by real customers. Free shipping across India." active="best" canonicalPath="/best-sellers" ld={listLd('Best sellers', '/best-sellers', [['Best sellers', '/best-sellers']], bestSellers().slice(0, 8))}>
     <div class="wrap">
       <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Best sellers' }]} /><h1 class="h2">Best sellers and new launches</h1></header>
       <div class="tabs" data-tabs style="margin:10px 0 18px">
@@ -230,7 +237,7 @@ export const ReviewsPage = ({ tab }: { tab: 'stories' | 'ba' | 'reviews' }) => {
 }
 
 export const TrackOrder = () => (
-  <Layout title="Track your order | Vyra Herbals" active="track" noCanonical>
+  <Layout title="Track your order | Vyra Herbals" desc="Track your Vyra Herbals order with your order ID or courier AWB number." active="track" noCanonical noindex>
     <div class="wrap" style="max-width:640px">
       <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Track order' }]} /><h1 class="h2">Track your order</h1><p class="section__sub">Enter the order ID from your confirmation (it looks like ORD-...) or your courier AWB number.</p></header>
       <form class="card-panel" id="track-form">

@@ -4,7 +4,7 @@ import { runtime } from './env'
 import { weeklyFor } from './lib/social'
 import {
   categories, concerns, clientCatalog, site, families, inr, off, productsIn,
-  eyebrowOf, isBestSeller,
+  eyebrowOf, isBestSeller, includesOf, variantLabel,
   type Family, type Variant,
 } from './lib/catalog'
 
@@ -88,44 +88,44 @@ export const Weekly = ({ f, big }: { f: Family; big?: boolean }) =>
     <p class={`weekly${big ? ' weekly--lg' : ''}`}><Icon n="flame" /><span><b>{weeklyFor(f)}</b> ordered this week</span></p>
   ) : null
 
-/** One selector row per axis (size, pack, oil, shampoo...). Pills that do not exist for the current pick are disabled. */
-const VariantRows = ({ f, cur }: { f: Family; cur: Variant }) => {
-  if (f.variants.length < 2) return null
-  const axes = f.axes.filter((a) => new Set(f.variants.map((v) => v.attrs[a.key])).size > 1)
-  const short = (l: string) => l.replace('Hair oil', 'Oil')
+/** One compact dropdown per card. Every SKU of the family is one option, so the control is always a single row. */
+const optLabel = (f: Family, v: Variant) => {
+  const a = v.attrs
+  /* short labels: they must fit a two-column mobile card without truncating */
+  if (f.id === 'oil-shampoo-combo') return `${String(a.oil).replace(' ml', 'ml')} + ${String(a.shampoo).replace(' ml', 'ml')}`
+  if (f.id === 'hair-oil') {
+    const n = v.slug.endsWith('100-COMBO') ? 3 : v.slug.endsWith('200-COMBO') ? 2 : 1
+    return n > 1 ? `${n} \u00D7 ${a.size}` : String(a.size)
+  }
+  return variantLabel(f, v)
+}
+const VariantSelect = ({ f, cur }: { f: Family; cur: Variant }) => {
+  if (f.variants.length < 2) {
+    const n = includesOf(cur.product).length
+    return <div class="vdrop vdrop--static">{n > 1 ? `${n} products included` : 'Single pack'}</div>
+  }
   return (
-    <div class="vopts">
-      {axes.map((a) => (
-        <div class="vopts__row" role="group" aria-label={`${short(a.label)} option`}>
-          {axes.length > 1 && a.key !== 'pack' && a.key !== 'size' ? <span class="vopts__l">{short(a.label)}</span> : null}
-          {a.values.map((val) => {
-            const want = { ...cur.attrs, [a.key]: val }
-            const ok = f.variants.some((v) => Object.keys(want).every((k) => v.attrs[k] === want[k]))
-            const on = cur.attrs[a.key] === val
-            return (
-              <button type="button" class={`vopt${on ? ' is-on' : ''}`} data-vaxis={a.key} data-vval={val} aria-pressed={on ? 'true' : 'false'} disabled={!ok}>
-                {val.replace(/ ml$/, ' ml')}
-              </button>
-            )
-          })}
-        </div>
-      ))}
+    <div class="vdrop-wrap">
+      <select class="vdrop" data-vselect aria-label={`Choose option for ${f.title}`}>
+        {f.variants.map((v) => (
+          <option value={v.slug} selected={v.slug === cur.slug} data-price={v.product.price} data-mrp={v.product.mrp || 0} data-img={v.product.images[0]} data-href={'/product/' + v.slug}>
+            {optLabel(f, v)}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }
 
-export const ProductCard = ({ f, eager }: { f: Family; eager?: boolean }) => {
+export const ProductCard = ({ f, eager, hidden }: { f: Family; eager?: boolean; hidden?: boolean }) => {
   const cur = f.def
   const sp = cur.product
   const href = `/product/${cur.slug}`
   const eyebrow = eyebrowOf(f)
   const pct = off(sp)
-  const vdata = f.variants.length > 1
-    ? JSON.stringify(f.variants.map((v) => ({ s: v.slug, a: v.attrs, p: v.product.price, m: v.product.mrp || 0, i: v.product.images[0], u: '/product/' + v.slug, o: off(v.product) })))
-    : undefined
 
   return (
-    <article class={`pcard${isBestSeller(f) ? ' pcard--best' : ''}`} data-fid={f.id} data-cat={f.category} data-v={vdata} data-sel={vdata ? JSON.stringify(cur.attrs) : undefined}>
+    <article class={`pcard${isBestSeller(f) ? ' pcard--best' : ''}`} data-fid={f.id} data-cat={f.category} hidden={hidden}>
       <a class="pcard__media" href={href} data-role="link" aria-label={f.title}>
         <img src={sp.images[0]} alt={`${f.title} - ${sp.name}`} width="480" height="480" loading={eager ? 'eager' : 'lazy'} decoding="async" data-role="img" />
         <span class="pcard__discount-tag" data-role="off" hidden={!pct}>{pct}% OFF</span>
@@ -134,7 +134,7 @@ export const ProductCard = ({ f, eager }: { f: Family; eager?: boolean }) => {
         {eyebrow && <p class="pcard__eyebrow">{eyebrow}</p>}
         <h3 class="pcard__title"><a href={href} data-role="link">{f.title}</a></h3>
         <p class="pcard__sub">{f.tagline}</p>
-        <VariantRows f={f} cur={cur} />
+        <VariantSelect f={f} cur={cur} />
         <div class="pcard__proof">
           {f.reviewCount > 0 ? <Stars rating={f.rating} count={f.reviewCount} href={`${href}#reviews`} /> : <p class="pcard__norev">No reviews yet</p>}
           <Weekly f={f} />
@@ -166,6 +166,9 @@ export type LayoutProps = {
   ogType?: string
   canonicalPath?: string
   noCanonical?: boolean
+  /** utility pages (search, track-order): noindex,follow even in production */
+  noindex?: boolean
+  imageAlt?: string
   children?: Child
   q?: string
 }
@@ -173,7 +176,7 @@ export type LayoutProps = {
 const NAV: { id: string; label: string; href?: string; icon: string; open?: string }[] = [
   { id: 'shop', label: 'Shop', href: '/shop', icon: 'shop' },
   { id: 'categories', label: 'Categories', icon: 'grid', open: 'cat-sheet' },
-  { id: 'cart', label: 'Bag', icon: 'bag', open: 'cart' },
+  { id: 'cart', label: 'Cart', icon: 'bag', open: 'cart' },
   { id: 'track', label: 'Track', href: '/track-order', icon: 'truck' },
   { id: 'support', label: 'Support', href: '/contact', icon: 'headset' },
 ]
@@ -189,7 +192,7 @@ export const BottomNav = ({ active }: { active?: string }) => (
               <span>{n.label}</span>
             </a>
           ) : (
-            <button type="button" data-open={n.open} aria-haspopup="dialog" class={active === n.id ? 'is-on' : ''} aria-label={n.id === 'cart' ? 'Open bag' : undefined}>
+            <button type="button" data-open={n.open} aria-haspopup="dialog" class={active === n.id ? 'is-on' : ''} aria-label={n.id === 'cart' ? 'Open cart' : undefined}>
               <Icon n={n.icon} />
               <span>{n.label}</span>
               {n.id === 'cart' && <span class="navbadge" id="nav-cart-count" aria-hidden="true">0</span>}
@@ -229,19 +232,24 @@ export const Layout = (p: LayoutProps) => {
           <title>{p.title}</title>
           <meta name="description" content={desc} />
           <meta name="theme-color" content="#f8f4ec" />
-          <meta name="robots" content={rt.indexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow'} />
-          {rt.indexable && !p.noCanonical ? <link rel="canonical" href={canonical} /> : null}
+          <meta name="robots" content={rt.indexable ? (p.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large') : 'noindex, nofollow'} />
+          {rt.indexable && !p.noCanonical && !p.noindex ? <link rel="canonical" href={canonical} /> : null}
           <meta property="og:title" content={p.title} />
           <meta property="og:description" content={desc} />
           <meta property="og:image" content={abs(image)} />
           <meta property="og:type" content={p.ogType || 'website'} />
           <meta property="og:url" content={canonical} />
+          <meta property="og:image:alt" content={p.imageAlt || p.title.replace(/ \| Vyra Herbals$/, '')} />
           <meta property="og:site_name" content="Vyra Herbals" />
+          <meta property="og:locale" content="en_IN" />
           <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={p.title} />
+          <meta name="twitter:description" content={desc} />
+          <meta name="twitter:image" content={abs(image)} />
           <link rel="icon" href="/static/img/brand/logo.png" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=11" />
+          <link rel="stylesheet" href="/static/style.css?v=14" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
@@ -265,13 +273,16 @@ export const Layout = (p: LayoutProps) => {
                 <a href="/contact" aria-current={p.active === 'contact' ? 'page' : undefined}>Contact</a>
                 <a href="/track-order" aria-current={p.active === 'track' ? 'page' : undefined}>Track Order</a>
               </nav>
-              <button type="button" class="icon-btn" data-open="cart" aria-label="Open bag">
-                <Icon n="bag" />
-                <span class="badge" id="cart-count" aria-live="polite">0</span>
-              </button>
+              <div class="hdr-actions">
+                <a class="icon-btn icon-btn--search" href="/search" aria-label="Search products"><Icon n="search" /></a>
+                <button type="button" class="icon-btn" data-open="cart" aria-label="Open cart">
+                  <Icon n="bag" />
+                  <span class="badge" id="cart-count" aria-live="polite">0</span>
+                </button>
+              </div>
             </div>
-            <SearchBar q={p.q} />
           </header>
+          <SearchBar q={p.q} />
 
           <main id="main">{p.children}</main>
 
@@ -362,11 +373,11 @@ export const Layout = (p: LayoutProps) => {
             </div>
           </div>
 
-          {/* bag drawer */}
-          <aside class="drawer" id="cart" role="dialog" aria-modal="true" aria-label="Your bag">
+          {/* cart drawer */}
+          <aside class="drawer" id="cart" role="dialog" aria-modal="true" aria-label="Your cart">
             <div class="drawer__head">
-              <h3>Your bag</h3>
-              <button type="button" class="icon-btn" data-close aria-label="Close bag"><Icon n="x" /></button>
+              <h3>Your cart</h3>
+              <button type="button" class="icon-btn" data-close aria-label="Close cart"><Icon n="x" /></button>
             </div>
             <div class="drawer__body" id="cart-body" />
             <div class="drawer__foot" id="cart-foot" />
@@ -386,8 +397,8 @@ export const Layout = (p: LayoutProps) => {
             <script id="vyra-analytics" type="application/json">{json(rt.analytics)}</script>
           ) : null}
           <script src="/static/analytics.js?v=1" defer />
-          <script src="/static/app.js?v=13" defer />
-          <script src="/static/checkout.js?v=10" defer />
+          <script src="/static/app.js?v=16" defer />
+          <script src="/static/checkout.js?v=11" defer />
         </body>
       </html>
     </>

@@ -87,9 +87,9 @@ export const PrivacyPolicy = () => (
         'We do not sell your personal information. We may disclose information if the law or a government authority requires it.',
       ] },
       { h: 'Cookies and tracking', body: [
-        'We use cookies and similar technologies to keep your bag, remember preferences, measure traffic and measure advertising:',
-        ['<strong>Essential:</strong> keep your bag and checkout working.', '<strong>Analytics:</strong> Google Analytics and Microsoft Clarity help us see how the site is used, including anonymised session recordings. Clarity masks sensitive form fields.', '<strong>Advertising:</strong> Meta Pixel helps us measure the results of our Facebook and Instagram ads.'],
-        'You can block or delete cookies in your browser settings. The site still works, but your bag may not be remembered.',
+        'We use cookies and similar technologies to keep your cart, remember preferences, measure traffic and measure advertising:',
+        ['<strong>Essential:</strong> keep your cart and checkout working.', '<strong>Analytics:</strong> Google Analytics and Microsoft Clarity help us see how the site is used, including anonymised session recordings. Clarity masks sensitive form fields.', '<strong>Advertising:</strong> Meta Pixel helps us measure the results of our Facebook and Instagram ads.'],
+        'You can block or delete cookies in your browser settings. The site still works, but your cart may not be remembered.',
       ] },
       { h: 'How long we keep it', body: ['We keep order and invoice records for as long as tax and accounting law requires. Support messages and marketing preferences are kept while your relationship with us is active and deleted or anonymised when no longer needed.'] },
       { h: 'Security', body: ['Our website and APIs are served over HTTPS. Access to customer data is restricted to authorised team members and protected by authentication. No online system is perfectly secure, but we work to protect your information and fix problems promptly.'] },
@@ -127,7 +127,7 @@ export const Terms = () => (
 )
 
 export const ShippingPolicy = () => (
-  <Doc title="Shipping Policy" desc="Vyra Herbals shipping policy: free shipping across India, delivery in 7 to 12 working days, order tracking, partial Cash on Delivery and what to do if your parcel is delayed." path="/shipping-policy" updated
+  <Doc title="Shipping Policy" desc="Free shipping across India, delivery in 7 to 12 working days, order tracking, partial Cash on Delivery and what to do if your parcel is delayed." path="/shipping-policy" updated
     intro="Free shipping across India. Here is how delivery works and how to follow your parcel.">
     <Sections items={[
       { h: 'Where we deliver', body: ['We deliver to most pincodes across India. We do not ship outside India at the moment. Enter your pincode at checkout to confirm that we can deliver to you.'] },
@@ -308,7 +308,7 @@ export const BlogList = () => {
   const o = runtime().siteOrigin
   const ld = { '@context': 'https://schema.org', '@type': 'Blog', name: 'Vyra Herbals Journal', url: o + '/blogs', blogPost: journal.map((b) => ({ '@type': 'BlogPosting', headline: b.title, url: `${o}/blogs/${b.slug}`, datePublished: b.date })) }
   return (
-    <Layout title="Hair care journal: herbal tips, routines and guides | Vyra Herbals" desc="Practical guides on herbal hair oiling, hair fall, scalp care and natural ingredients like rosemary and neem, from the Vyra Herbals team." active="blog" canonicalPath="/blogs" ld={ld}>
+    <Layout title="Herbal Hair Care Journal: Tips & Guides | Vyra Herbals" desc="Practical guides on herbal hair oiling, hair fall, scalp care and natural ingredients like rosemary and neem, from the Vyra Herbals team." active="blog" canonicalPath="/blogs" ld={ld}>
       <div class="wrap">
         <header class="page-head">
           <Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Journal' }]} />

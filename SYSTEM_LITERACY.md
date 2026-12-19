@@ -1,48 +1,135 @@
-# SYSTEM_LITERACY (for engineers and AI assistants working on Vyra Herbals)
+# SYSTEM_LITERACY
 
-Read this first. It says who owns what, what must never be broken, and where to change things.
+For engineers and AI assistants working on Vyra Herbals.
 
-## The three systems
-| System | Repo / host | Owns | Never put here |
+Read `docs/00_OBJECTIVE.md` for *why* this exists, then this file for *how not to
+break it*.
+
+## 1. The three systems
+
+| System | Where | Owns | Never put here |
 |---|---|---|---|
-| Storefront | `Kbs-sol/vyraa` (this repo) -> Cloudflare Pages `www.vyraherbals.com` | Pages, SEO, feeds, cart UI, catalogue display, read-only edge API | Secrets, payment logic, order writes |
-| Backend / Admin / WABA | `Kbs-sol/vyra-herbal` -> Vercel `admin.vyraherbals.com` | Pricing of record, coupons, Shiprocket Fastrr session, Easebuzz, iCarry, orders, stock ledger, WhatsApp bot, crons, webhooks | Storefront pages |
-| Database | Supabase | Single source of truth (`products`, `orders`, `order_items`, `reviews`, `product_ingredients`, `message_queue`, `stock_movements`, `order_events`) | - |
+| **Storefront** | `Kbs-sol/vyraa` (this repo) -> Cloudflare Pages `www.vyraherbals.com` | Pages, SEO, feeds, catalogue display, cart, variant picking, the checkout session, order finalisation, the order webhook | The admin panel, the WhatsApp bot, a buyer money |
+| **Admin + WABA** | `Kbs-sol/vyra-herbal` (the Vercel codebase) -> Vercel `admin.vyraherbals.com` | Admin UI, Shiprocket connection, WhatsApp bot, message queue, cron workers, coupons admin, stock admin | Shopper-facing pages, anything in the checkout path |
+| **Database** | Supabase | Single source of truth: `products`, `orders`, `order_sessions`, `order_events`, `stock_movements`, `coupons`, `reviews`, `message_queue`, `site_settings` | - |
 
-Rule: a valid website order must survive a Vercel/WABA outage in the sense that already-verified orders stay valid and messages queue. The storefront never trusts browser prices: the backend re-prices every order from the database.
+The boundary that matters: **a shopper never needs the admin host.** The
+storefront and Supabase do the whole sale. Vercel is the back office.
 
-## Golden rules
-1. Never push to `main`. Storefront work goes to `prod-ready-storefront`; deploy happens only through the owner's Cloudflare Git integration.
-2. Never take real payments/orders, send real WhatsApp messages, change prod DNS/env, or expose secrets. Only public anon keys may appear in Pages variables.
-3. Staging is `noindex` by design. Indexing needs `APP_ENV=production` AND the production host (`src/env.ts`).
-4. Social proof must be real: ratings come from review rows, weekly orders from the aggregate RPC. Do not invent numbers. The only fixed number is the base of 47 for "ordered this week".
-5. Timeline claim is **12 weeks / 90 days** everywhere. No "8 weeks", "60 days" or "3-4 months".
-6. Do not add `kv_namespaces` or cron `triggers` to `wrangler.jsonc` if hosted deploy might be used.
+## 2. Golden rules
 
-## Where to change things
+1. **Never push to `main`.** Storefront work goes to `prod-ready-storefront`.
+   Deploy happens only through the owner Cloudflare Git integration.
+2. **Never take real payments, send real WhatsApp messages, change prod DNS or
+   prod env, or write a secret into this repo.** Only public anon keys and
+   public ids belong in Pages *variables*; everything sensitive belongs in
+   Pages *secrets*, per environment.
+3. **Staging is `noindex` by design.** Indexing needs `APP_ENV=production`
+   **and** the production host (`src/env.ts`).
+4. **Never invent a number.** Ratings come from `reviews` rows, weekly orders
+   from the aggregate RPC. The only fixed number is the base of **47** for
+   "ordered this week".
+5. **The timeline claim is 12 weeks / 90 days**, everywhere. No "8 weeks", no
+   "60 days", no "3-4 months".
+6. **The browser never sends a price.** It sends `{id, quantity}`. The server
+   re-prices from the database before anything is charged.
+7. **Never trust a webhook body.** Shiprocket webhook carries an order id and
+   nothing else; re-fetch the order from Shiprocket Order Details API and
+   build the order from that. Idempotency comes from the unique
+   `orders.txn_id = SR-<order_id>`.
+8. **Never write a secret to a file in this repo**, not even a test one.
+9. **Do not add `kv_namespaces` or cron `triggers` to `wrangler.jsonc`** if a
+   hosted deploy might also be used, and pick **one** runner for the sub-daily
+   jobs (see `docs/01_ARCHITECTURE.md` section 8).
+
+## 3. Where to change things
+
 | Want to change | Edit |
 |---|---|
-| Product price/name/images | `src/data/products.json` then run the drift check against Supabase |
-| Variants / families / categories / concerns | `src/lib/catalog.ts` (`familyDefs`, `categories`, `concerns`) |
-| Ingredient images + one-line benefits | `src/data/ingredients.json` (keyed by product slug) |
+| Product price, name, images, stock | The admin panel on Vercel (writes Supabase). Then update the snapshot `src/data/products.json` and run the drift check |
+| Variants, families, categories, concerns | `src/lib/catalog.ts` (`familyDefs`, `categories`, `concerns`) |
+| Ingredient images and one-line benefits | `src/data/ingredients.json` (keyed by product slug) |
 | Routine copy (kit PDPs and `/routine`) | `src/data/routine.ts` only |
 | Product card markup | `ProductCard` / `VariantRows` in `src/components.tsx`; behaviour in `public/static/app.js` (`pickOption`, `applyVariant`) |
+| Cart behaviour, coupon UI, search | `public/static/app.js` |
+| Checkout hand-off, return page, order page | `public/static/checkout.js` and `src/pages/checkout.tsx` |
 | Ratings source | `src/lib/ratings.ts` (live) + `src/data/reviews.json` (fallback) |
 | Weekly orders | `src/lib/social.ts` (`FLOOR = 47`), SQL `docs/sql/weekly_units_by_sku.sql` |
 | Edge API | `src/api.ts` |
 | SEO (robots, sitemap, feed) | `src/seo.ts`, `src/env.ts` |
-| Checkout client | `public/static/checkout.js` (talks only to `BACKEND_ORIGIN`) |
+| Routing, redirects, cache headers | `src/index.tsx` |
+| Site details, WhatsApp number, address | `src/data/site.json` |
+| Analytics | `public/static/analytics.js` (GA4, Meta Pixel, Clarity) |
 
-## Conventions
-- Bump `?v=` on `style.css` / `app.js` / `checkout.js` in `components.tsx` after editing them (they are cached).
-- Card variant data is serialised on the article (`data-v`, `data-sel`); the client only switches among SKUs that exist in the catalogue, so it cannot invent a price.
-- The cart stores `{sku, qty}` in `localStorage` (`vyra_cart_v2`); prices are looked up from the catalogue and re-priced by the backend at checkout.
-- Run `npm run build` before `pm2 restart webapp`; `wrangler pages dev` serves `dist/`.
-- Legal address in `src/data/site.json` still says Mandamarri on purpose (registered address). Marketing copy says Telangana, India.
+## 4. Conventions that are not obvious
 
-## Failure behaviour (designed)
+- **Card variant data** is serialised on the article as `data-v` / `data-sel`.
+  The client only switches among SKUs that exist in the catalogue, so it cannot
+  invent a price.
+- **The cart** stores `{sku, qty}` in `localStorage` under `vyra_cart_v2`.
+  Prices are looked up from the catalogue and re-priced by the server at
+  checkout.
+- **`products.status` is a Postgres column of type `unknown` and every live row
+  holds `NULL`.** Any PostgREST comparison on it (`.eq`, `.neq`, `.not`, `.or`)
+  fails with `invalid input syntax for type bigint: "active"` and the query
+  silently returns **zero rows**. Always `.select("*")` and filter in JS with
+  `isInactiveStatus()`. The real column names are `description`,
+  `regular_price` and `stock_quantity`.
+- **Shiprocket variant ids** are `product_id + 9_000_000_000`. Shiprocket
+  requires long unique ids; the offset keeps the two id spaces disjoint and
+  lets a variant map straight back to a product row.
+- **The Shiprocket catalogue is pulled from our domain.**
+  `/api/shiprocket/catalog/products`, `/collections`, `/collection-products` must
+  exist on the host registered in the Shiprocket dashboard. When the storefront
+  moves to Cloudflare, that URL has to change with it.
+- **The legal address** in `src/data/site.json` is the registered one
+  (Mandamarri). Marketing copy says Telangana, India.
+- **Bump `?v=`** on `style.css` / `app.js` / `checkout.js` in `components.tsx`
+  after editing them, or browsers keep the old file.
+
+## 5. The port checklist (Next.js app -> Cloudflare)
+
+The reference implementation is the Next.js application in `Kbs-sol/vyra-herbal`
+(branch `prod-ready`), where the app lives under `admin/`. That is where the
+Shiprocket, order and WhatsApp code changes go.
+
+| From `Kbs-sol/vyra-herbal` (app under `admin/`) | To (this repo) | Notes |
+|---|---|---|
+| `admin/src/utils/shiprocketCheckout.ts` | `src/checkout/shiprocket.ts` | Port as-is. HMAC signing, `sanitizeCartLines`, `createCheckoutSession`, `fetchOrderDetails`, `fetchOrderList`, `pushProductWebhook`, `pushCollectionWebhook` |
+| `admin/app/api/shiprocket/status` | `GET /api/checkout/status` | Never returns keys |
+| `admin/app/api/shiprocket/token` | `POST /api/checkout/token` | Re-prices from Supabase before minting a session |
+| `admin/app/api/shiprocket/finalize` | `POST /api/checkout/finalize` | Idempotent; races the webhook |
+| `admin/app/api/shiprocket/webhook/order` | `POST /api/webhooks/shiprocket` | Re-fetch the order, never trust the body |
+| `admin/app/api/shiprocket/catalog/*` | `GET /api/shiprocket/catalog/*` | **Shiprocket pulls these - the registered URL must move too** |
+| `admin/src/utils/shiprocketOrder.ts` (`finalizeShiprocketOrder`) | `src/checkout/orders.ts` | The order write path: `orders`, `order_events`, `stock_movements`, `message_queue` |
+| `admin/src/utils/shiprocketRuntime.ts` | `src/checkout/runtime.ts` | The `site_settings` kill switch |
+| `admin/src/utils/shiprocketSettings.ts` | `src/checkout/settings.ts` | Config from env, falling back to the admin flag |
+| `admin/src/utils/coupons.ts` (`validateCoupon`) | `src/checkout/coupons.ts` | Validate against database prices |
+| `admin/src/utils/shiprocketCrypto.ts` | `src/checkout/crypto.ts` | HMAC helper |
+| `admin/app/api/orders/info` | `GET /api/orders/info` | Essentials without the email, details with it |
+| `admin/app/api/shipping/track` | `GET /api/orders/track` | Proxies the Vercel tracking call, or Vercel exposes it directly |
+
+Things that **stay** on Vercel: the admin panel, `message_queue` sending, the
+WhatsApp bot, coupon *management*, stock *management*, courier booking, and the
+scheduled jobs.
+
+## 6. Failure behaviour (designed)
+
 | Failure | Result |
 |---|---|
-| Supabase slow/down | Ratings fall back to `reviews.json`; weekly count falls back to 47+; pages still 200 (700 ms timeout) |
-| Backend (Vercel) down | Browsing and cart work; checkout status call fails -> WhatsApp ordering fallback |
-| WABA down | Orders unaffected; notifications wait in `message_queue` |
+| Supabase slow/down (page render) | Ratings fall back to `reviews.json`; weekly count falls back to 47+; pages still 200 (700 ms timeout) |
+| Supabase down (checkout) | Checkout refuses cleanly. It never sells at a stale price |
+| Shiprocket unreachable | Browsing and cart work; checkout status fails -> WhatsApp ordering fallback with the cart pre-filled |
+| Vercel / WABA down | Orders unaffected; notifications wait in `message_queue` and send when Vercel returns |
+| Meta API down | Same - the queue retries. No order is lost |
+| Cloudflare Function down | Already-paid orders are safe; the order is already in Supabase |
+
+## 7. Historical evidence
+
+`docs/02_SEO_FEED_REPORT.md`, `docs/03_STAGING_TEST_REPORT.md` and
+`docs/06_QA_REPORT.md` are dated records of the **pre-cutover** build
+(2026-12-14 to 2026-12-17). They describe what was tested then. They are kept
+because the QA screenshots and the SEO/behaviour checks are still the evidence
+that the *pages* are sound - but they are not a description of the target
+architecture, and they must not be read as one.
+

@@ -49,9 +49,9 @@
     [/already used/i, 'You have already used this coupon.'],
     [/usage limit/i, 'This coupon has reached its usage limit.'],
     [/minimum order/i, null],
-    [/does not apply/i, 'This coupon does not apply to the products in your bag.'],
+    [/does not apply/i, 'This coupon does not apply to the products in your cart.'],
     [/invalid/i, 'That code is not valid. Please check the spelling and try again.'],
-    [/empty/i, 'Add a product to your bag first.']
+    [/empty/i, 'Add a product to your cart first.']
   ];
   function humanReason(r) {
     r = String(r || '');
@@ -101,7 +101,7 @@
     var body = $('#cart-body'), foot = $('#cart-foot');
     if (!body) return;
     if (!cart.length) {
-      body.innerHTML = '<div class="drawer__empty"><p><b>Your bag is empty</b></p><p style="font-size:13px">Start with a customer favourite.</p><div class="sugglist">' + suggestions() + '</div><a class="btn btn--sm" href="/shop">Browse all products</a></div>';
+      body.innerHTML = '<div class="drawer__empty"><p><b>Your cart is empty</b></p><p style="font-size:13px">Start with a customer favourite.</p><div class="sugglist">' + suggestions() + '</div><a class="btn btn--sm" href="/shop">Browse all products</a></div>';
       foot.innerHTML = ''; return;
     }
     body.innerHTML = cart.map(function (l) {
@@ -126,7 +126,13 @@
       '<div class="drawer__row drawer__row--total"><span>Total</span><b>' + inr(pay) + '</b></div>' +
       '<button type="button" class="btn btn--block" data-checkout>Checkout securely</button>' +
       '<ul class="trust"><li>Secure payments</li><li>Free shipping</li><li>COD available</li><li>Easy replacement</li></ul>' +
-      '<p class="drawer__note">UPI, cards, wallets and Cash on Delivery. Final price is confirmed at secure checkout.</p>';
+      '<p class="drawer__note">UPI, cards, wallets and Cash on Delivery. Final price is confirmed at secure checkout.</p>' +
+      '<button type="button" class="linkbtn drawer__wa" data-wa-order>Prefer to order on WhatsApp?</button>';
+  }
+  function waOrder() {
+    if (!cart.length) return;
+    var rows = cart.map(function (l) { var it = DATA.items[l.sku]; return l.qty + ' x ' + it.n + (it.l ? ' (' + it.l + ')' : '') + ' - ' + inr(it.p * l.qty); });
+    window.open('https://wa.me/' + DATA.whatsapp + '?text=' + encodeURIComponent('Hi Vyra Herbals, I would like to order:\n' + rows.join('\n') + '\nTotal: ' + inr(total()) + (coupon ? '\nCoupon: ' + coupon.code : '')), '_blank', 'noopener');
   }
   function checkout() {
     if (!cart.length) return;
@@ -161,7 +167,7 @@
   var toastT;
   function toast(msg, withBag) {
     var t = $('#toast'); if (!t) return;
-    t.innerHTML = '<span>' + esc(msg) + '</span>' + (withBag ? '<button type="button" data-open="cart">View bag</button>' : '');
+    t.innerHTML = '<span>' + esc(msg) + '</span>' + (withBag ? '<button type="button" data-open="cart">View cart</button>' : '');
     t.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('is-on'); }, 3200);
   }
   function openModal(html) { var m = $('#modal'); $('#modal-body').innerHTML = html; m.classList.add('is-open'); document.body.classList.add('is-locked'); }
@@ -179,21 +185,31 @@
     $$('[data-role=link]', card).forEach(function (a) { a.href = d.href; });
     var addBtn = $('[data-role=add]', card); if (addBtn) addBtn.setAttribute('data-add', sku);
   }
-  /* card option buttons (size / pack / oil / shampoo): pick the variant whose attrs match, keep other axes when possible */
-  function pickOption(btn) {
-    var card = btn.closest('.pcard'); if (!card || !card.dataset.v) return;
-    var list = JSON.parse(card.dataset.v), sel = JSON.parse(card.dataset.sel || '{}');
-    sel[btn.dataset.vaxis] = btn.dataset.vval;
-    function match(a) { return Object.keys(sel).every(function (k) { return a[k] === sel[k]; }); }
-    var v = list.filter(function (x) { return match(x.a); })[0];
-    if (!v) { v = list.filter(function (x) { return x.a[btn.dataset.vaxis] === btn.dataset.vval; })[0]; if (!v) return; sel = JSON.parse(JSON.stringify(v.a)); }
-    card.dataset.sel = JSON.stringify(sel);
-    $$('.vopt', card).forEach(function (b) {
-      var on = sel[b.dataset.vaxis] === b.dataset.vval; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      var want = JSON.parse(JSON.stringify(sel)); want[b.dataset.vaxis] = b.dataset.vval;
-      b.disabled = !list.some(function (x) { return Object.keys(want).every(function (k) { return x.a[k] === want[k]; }); });
+
+  /* ------------------------------------------------------------ shop filters: keep state, keep chip in view */
+  function centerChip(row) {
+    var on = $('.chip-btn.is-on', row); if (!on) return;
+    row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+  }
+  function initFilters() {
+    var rows = $$('.chips[data-filter]');
+    $$('.chips').forEach(centerChip);
+    var grid = $('[data-shop-grid]'); if (!grid || !rows.length) return;
+    var row = rows[0], count = $('[data-count]'), cards = $$('.pcard', grid);
+    function apply(cat, push) {
+      var n = 0;
+      cards.forEach(function (c) { var show = !cat || c.dataset.cat === cat; c.hidden = !show; if (show) n++; });
+      $$('.chip-btn', row).forEach(function (b) { var on = (b.dataset.cat || '') === (cat || ''); b.classList.toggle('is-on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+      if (count) count.textContent = n + (n === 1 ? ' product' : ' products');
+      var empty = $('[data-empty]'); if (empty) empty.hidden = n > 0;
+      var u = new URL(location.href); if (cat) u.searchParams.set('cat', cat); else u.searchParams.delete('cat');
+      if (push !== false) history.replaceState(null, '', u.pathname + u.search);
+      centerChip(row);
+    }
+    row.addEventListener('click', function (e) {
+      var b = e.target.closest('.chip-btn[data-cat]'); if (!b || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault(); apply(b.dataset.cat || '');
     });
-    applyVariant(card, { price: v.p, mrp: v.m, img: v.i, href: v.u }, v.s);
   }
 
   /* ------------------------------------------------------------ search suggestions */
@@ -239,22 +255,8 @@
     if (location.pathname === '/search') remember(q.value);
   }
 
-  /* ------------------------------------------------------------ header condense (mobile) + rail fade */
+  /* ------------------------------------------------------------ rail fade (header behaviour is pure CSS: no scroll listener) */
   function initChrome() {
-    var h = $('.site-header');
-    if (h && window.matchMedia) {
-      var mq = window.matchMedia('(max-width: 979px)'), lastY = window.scrollY, tick = false;
-      window.addEventListener('scroll', function () {
-        if (tick) return; tick = true;
-        requestAnimationFrame(function () {
-          var y = window.scrollY, focused = document.activeElement && document.activeElement.id === 'q';
-          if (!mq.matches || y < 120 || focused) h.classList.remove('is-condensed');
-          else if (y > lastY + 6) h.classList.add('is-condensed');
-          else if (y < lastY - 6) h.classList.remove('is-condensed');
-          lastY = y; tick = false;
-        });
-      }, { passive: true });
-    }
     $$('.cats-mini__rail').forEach(function (r) {
       function chk() { r.classList.toggle('is-end', r.scrollLeft + r.clientWidth >= r.scrollWidth - 4); }
       r.addEventListener('scroll', chk, { passive: true }); chk();
@@ -300,7 +302,7 @@
       var bp = $('#buybar-price'), bm = $('#buybar-mrp'), bl = $('#buybar-label');
       if (bp) bp.textContent = inr(p.p); if (bm) { bm.textContent = p.m > p.p ? inr(p.m) : ''; } if (bl) bl.textContent = cur.label;
       if (!first) { setGallery(p.i); }
-      document.title = D.title + (cur.label ? ' - ' + cur.label : '') + ' | Vyra Herbals';
+      document.title = (p.n || D.title) + ' | Vyra Herbals';
       try { history.replaceState(null, '', '/product/' + cur.slug); } catch (e) {}
     }
     root.addEventListener('click', function (e) {
@@ -330,7 +332,7 @@
     }, { passive: true });
     document.addEventListener('click', function (e) {
       var a = e.target.closest('[data-pdp-add]'), b = e.target.closest('[data-pdp-buy]');
-      if (a) { add(cur.slug, qty); toast('Added to your bag', true); }
+      if (a) { add(cur.slug, qty); toast('Added to your cart', true); }
       if (b) { add(cur.slug, qty); openPanel('cart'); }
     });
     /* sticky bar: always visible on desktop, appears once in-page CTAs scroll away on mobile */
@@ -410,13 +412,13 @@
     var open = t.closest('[data-open]'); if (open) { e.preventDefault(); var tt = $('#toast'); if (tt) tt.classList.remove('is-on'); openPanel(open.dataset.open); return; }
     if (t.closest('[data-close]')) { closeAll(); return; }
     var addB = t.closest('[data-add]');
-    if (addB) { add(addB.getAttribute('data-add')); toast('Added to your bag', true); return; }
+    if (addB) { add(addB.getAttribute('data-add')); toast('Added to your cart', true); return; }
     var q = t.closest('[data-q]');
     if (q) { var l = cart.filter(function (x) { return x.sku === q.dataset.sku; })[0]; if (l) setQty(l.sku, l.qty + (+q.dataset.q)); return; }
     var rm = t.closest('[data-rm]'); if (rm) { setQty(rm.dataset.rm, 0); return; }
     if (t.closest('[data-checkout]')) { checkout(); return; }
+    if (t.closest('[data-wa-order]')) { waOrder(); return; }
     if (t.closest('[data-coupon-remove]')) { removeCoupon(); return; }
-    var vo = t.closest('.pcard .vopt'); if (vo) { e.preventDefault(); if (!vo.disabled) pickOption(vo); return; }
     var pill = t.closest('.pcard .pill[data-sku]');
     if (pill) {
       var card = pill.closest('.pcard');
@@ -505,5 +507,5 @@
     });
   }
 
-  load(); render(); initSearch(); initChrome(); initReviewFilter(); initPdp(); initDots(); initRailArrows(); initReveal(); initTabs(); initDenseHero(); initContact();
+  load(); render(); initSearch(); initChrome(); initFilters(); initReviewFilter(); initPdp(); initDots(); initRailArrows(); initReveal(); initTabs(); initDenseHero(); initContact();
 })();

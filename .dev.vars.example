@@ -1,15 +1,41 @@
-# Copy to .dev.vars for local wrangler dev. Names only: no secrets live in the storefront.
+# Copy to .dev.vars for local wrangler dev.
+#
+# NAMES ONLY - never commit a real value. .dev.vars is gitignored.
+#
+# The current storefront renders pages and reads public data: it holds no
+# secrets. The target architecture (docs/01_ARCHITECTURE.md) moves checkout and
+# order writes onto Cloudflare, which means this file will eventually carry
+# server-side secrets. They are listed at the bottom, still unused, so that
+# nobody has to guess the names later.
+
 APP_ENV=staging
 SITE_ORIGIN=https://www.vyraherbals.com
 BACKEND_ORIGIN=https://admin.vyraherbals.com
-# LEGACY_ORIGIN=https://www.vyraherbals.com   # where /about, /blogs, /faqs ... redirect until migrated
 
 # Social proof (weekly orders) - aggregate RPC, anon key only (never the service-role key)
 SUPABASE_URL=
 SUPABASE_ANON_KEY=
 SOCIAL_PROOF_LIVE=
+
 # Analytics (loaded only on the production host; set ANALYTICS_FORCE=1 to test elsewhere)
 GA4_ID=
 META_PIXEL_ID=
 CLARITY_ID=
 ANALYTICS_FORCE=
+
+# ---------------------------------------------------------------------
+# TARGET ARCHITECTURE - not wired yet. Do not fill these in until the
+# commerce functions land (docs/04_READINESS_ROLLBACK.md, step 2).
+#
+# Secrets. In Cloudflare Pages these live in the dashboard under Secrets,
+# per environment, and never in this file with a real value.
+#   SUPABASE_SERVICE_ROLE_KEY=   writes orders; bypasses RLS, so every
+#                                query written with it must filter explicitly
+#   SHIPROCKET_CHECKOUT_API_KEY=
+#   SHIPROCKET_CHECKOUT_API_SECRET=
+#   SHIPROCKET_WEBHOOK_TOKEN=    optional shared secret in x-webhook-token
+#
+# Public.
+#   SHIPROCKET_CHECKOUT_API_BASE=https://checkout-api.shiprocket.com
+#   SHIPROCKET_CHECKOUT_ENABLED=false   # set to false to force WhatsApp ordering
+# ---------------------------------------------------------------------

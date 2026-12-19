@@ -1,77 +1,129 @@
-# Integrations and operations report
+# 07 - Integrations and operations
 
-Sources: backend repo `Kbs-sol/vyra-herbal` branch `prod-ready` (read-only audit, `admin/app/api/*`, `admin/vercel.json`) and this storefront. Nothing here was exercised against live third-party accounts, so every third-party row is **Unverified** unless it says otherwise.
-Env lists are **names only**. No values are in this repo.
+Every third-party the storefront depends on: how it connects, how it fails, and
+what it needs from the owner.
+
+**Nothing in this document has been exercised against a live third-party
+account from this repo**, so any row that says "Code confirmed" means the code
+path is written and reviewed - not that a real payment has gone through.
+
+---
 
 ## 1. Responsibility map
-| Concern | Storefront (Cloudflare) | Backend (Vercel) | Supabase |
-|---|---|---|---|
-| Pages, SEO, feeds | owns | - | - |
-| Catalogue display, cart UI | owns | - | prices of record |
-| Read-only API (`/api/catalog`, `/api/ratings`, `/api/cart/validate`) | owns | - | reviews source |
-| Re-pricing, coupons, COD fee | display only | owns | stores |
-| Checkout session (Shiprocket Fastrr) | client hand-off | owns (token, finalize, webhook) | stores |
-| Online payment (Easebuzz, WhatsApp orders) | - | owns (session, success/failure, webhook, reconcile) | stores |
-| Shipping + tracking (iCarry) | tracking page calls backend | owns (booking, sync, tracking) | AWB, status |
-| WhatsApp (WABA) | - | owns (bot, queue, retry, templates) | `message_queue` |
-| Admin | - | owns | - |
 
-## 2. Integration reports
+| Concern | Cloudflare Pages | Supabase | Vercel |
+|---|---|---|---|
+| Pages, SEO, feeds, JSON-LD | owns | - | - |
+| Catalogue display, cart UI, variant picking | owns | prices of record | - |
+| Read API (`/api/catalog`, `/api/ratings`, `/api/cart/validate`) | owns | data source | - |
+| Re-pricing, coupons, COD fee | display only | owns the rules | admin manages them |
+| Checkout session (Shiprocket Fastrr) | owns the hand-off and the token | - | - |
+| Order creation, stock ledger, order state | owns the write | owns the data | - |
+| Payment verification | - | owns the record | - |
+| Courier booking, AWB, tracking | shows tracking data | stores the AWB | owns |
+| WhatsApp (WABA) | writes to `message_queue` only | owns the queue | owns the sending |
+| Admin UI | - | - | owns |
+
+---
+
+## 2. Integrations
+
 | Integration | How it connects | Failure behaviour | Status |
 |---|---|---|---|
-| **Shiprocket Fastrr** (primary website checkout) | `checkout.js` -> `BACKEND_ORIGIN` `/api/shiprocket/status`, `/token`, `/finalize`; return page `/shiprocket/return?oid=&ost=`; webhook `/api/shiprocket/webhook/order`; catalog sync `/api/shiprocket/catalog/*` | status call fails or disabled -> WhatsApp ordering fallback; finalize is idempotent and races the webhook safely | Code **Confirmed**; end to end **Unverified** (needs credentials + test payment). **Action:** register the webhook in Shiprocket |
-| **Easebuzz** (WhatsApp online/COD-advance payments) | `/api/payment/whatsapp` creates the link; browser returns to `/api/payment/success|failure`; server webhook `/api/payment/webhook`; `/api/cron/reconcile-payments` | reverse-hash + retrieve API verification; replayed callbacks do not create a second order or stock move | Code + tests **Confirmed** (backend `vitest`); live **Unverified**. **Action:** webhook URL in the Easebuzz dashboard |
-| **iCarry** (shipping/tracking) | save-only booking after a verified order; `/api/cron/sync-shipments`; `/api/shipping/track` for `/track-order` | booking uses `claim_shipment_booking` lock (once); tracking message sent once when an AWB appears | Code **Confirmed**; live **Unverified** |
-| **WABA / Meta** | `/api/webhooks/whatsapp` (HMAC `X-Hub-Signature-256` + verify token), send APIs, queue | queue + retry; kill switch `WHATSAPP_ENABLED=false`; orders unaffected | Code **Confirmed**; live **Unverified**. **Action:** subscribe the webhook, approve templates. No real messages were sent |
-| **Supabase** | storefront reads public anon data only (`reviews` status=1, RPC `weekly_units_by_sku`); backend uses the service role | 700 ms timeout, then static fallback | Mock-tested; real project **Unverified** |
+| **Shiprocket Fastrr** (primary checkout) | `checkout.js` -> `/api/checkout/status`, `/token`, `/finalize`; return page `/shiprocket/return?oid=&ost=`; webhook `/api/webhooks/shiprocket`; catalogue `/api/shiprocket/catalog/*` | status fails or disabled -> WhatsApp ordering fallback; finalise is idempotent and races the webhook safely | Contract **documented exactly** (`docs/01_ARCHITECTURE.md` section 7); **not yet implemented on Cloudflare**. Working today on the Next.js app. **Action:** re-point the catalogue URL and register the webhook at cutover |
+| **Supabase** (Postgres + REST) | Cloudflare reads with the anon key (RLS-permitted rows) and writes with the service-role key | 700 ms timeout on page render -> snapshot fallback; on checkout it refuses rather than selling a stale price | Reads confirmed against the live project (`obbohecegyagnqufelpx`); writes are the target, not built |
+| **Supabase `pg_cron` + `pg_net`** (optional runner) | Schedules inside the database and calls the Vercel cron route with the bearer secret | If the database is down, nothing runs - but then the queue is safe anyway | Not installed |
+| **Meta WABA** (WhatsApp) | Cloudflare enqueues into `message_queue`; the Vercel worker sends | Queue + retry; kill switch `WHATSAPP_ENABLED=false`; orders are never affected | Code confirmed in the Next.js app; **the sub-daily retry cron is not running** (see `docs/05_STATUS_LISTS.md`) |
+| **Cloudflare CDN + Cache API** | HTML cached with `s-maxage=600`; Supabase responses cached 30 min in the Cache API | Cache miss falls through to a live read; a dead cache only costs latency | Confirmed |
+| **Cloudflare Pages Git integration** | Builds `prod-ready-storefront` on push | A bad commit is one rollback away in the Pages dashboard | Confirmed |
+| **Vercel (admin + WABA)** | `BACKEND_ORIGIN` calls from the storefront, plus its own crons | Down -> messages queue; the shopper path is unaffected | **Not deployed** - no DNS record |
 
-## 3. Webhook inventory (backend)
-| Endpoint | Caller | Auth | Idempotent |
-|---|---|---|---|
-| `POST /api/payment/webhook` | Easebuzz server | reverse hash | yes |
-| `POST /api/payment/success`, `/failure` | Easebuzz browser redirect | reverse hash | yes |
-| `POST /api/shiprocket/webhook/order` | Shiprocket Fastrr | provider verification | yes |
-| `GET/POST /api/webhooks/whatsapp` | Meta | HMAC + verify token | yes (message-id dedupe) |
-| `GET /api/shiprocket/catalog/*` | Shiprocket | - | read-only |
+---
 
-## 4. Cron inventory
-The table below lists the cron jobs read from the backend repo's admin `vercel.json` and API routes. Daily jobs can run on Vercel Hobby; frequent jobs (every few minutes) need pg_cron, GitHub Actions or a paid Vercel plan (Hobby allows daily only). Verify the live `vercel.json` before cutover.
-| Job | Route | Frequency | Runner |
-|---|---|---|---|
-| scheduled-communications | `/api/cron/scheduled-communications` | daily 10:00 | Vercel |
-| clean-old-logs | `/api/cron/clean-old-logs` | daily 02:00 | Vercel |
-| housekeeping | `/api/cron/housekeeping` | daily 02:30 | Vercel |
-| sync-shipments | `/api/cron/sync-shipments` | daily 04:00 (+ frequent) | Vercel + pg_cron/GH |
-| reconcile-payments | `/api/cron/reconcile-payments` | 10-15 min | pg_cron or GH |
-| shiprocket-pending | `/api/cron/shiprocket-pending` | 10-15 min | pg_cron or GH |
-| process-message-queue | `/api/cron/process-message-queue` | 5 min | pg_cron or GH |
-| retry-failed-messages | `/api/cron/retry-failed-messages` | 15 min | pg_cron or GH |
-All require `Authorization: Bearer $CRON_SECRET`. Run exactly one scheduler for the frequent jobs.
-The storefront has **no** crons (cron triggers are not supported by hosted deploy either); its periodic work is lazy and cached on request.
+## 3. Webhook inventory
 
-## 5. Environment checklist (names only)
-**Cloudflare Pages (storefront, none are secrets):** `APP_ENV`, `SITE_ORIGIN`, `BACKEND_ORIGIN`, `LEGACY_ORIGIN`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SOCIAL_PROOF_LIVE`, `GA4_ID`, `META_PIXEL_ID`, `CLARITY_ID`, `ANALYTICS_FORCE`.
-**Vercel (backend, secrets):** `APP_ENV`, `NEXT_PUBLIC_SITE_ORIGIN`, `NEXT_PUBLIC_BACKEND_ORIGIN`, `STOREFRONT_ORIGINS`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` (legacy `ADMIN_PASSWORD`), `CRON_SECRET`, `EASEBUZZ_KEY`, `EASEBUZZ_SALT`, `EASEBUZZ_ENV`, `ICARRY_USERNAME`, `ICARRY_KEY`, `SHIPROCKET_ENCRYPTION_KEY`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ENABLED`, `WHATSAPP_TEST_ALLOWLIST`, `WHATSAPP_TEMPLATE_WELCOME_PROMO`, `WHATSAPP_TEMPLATE_REORDER_REMINDER`, `WHATSAPP_TEMPLATE_FEEDBACK_REQUEST`.
-Rule: the service-role key and every payment/shipping/WABA token live on Vercel only.
+| Endpoint | Caller | Auth | Idempotent | Status |
+|---|---|---|---|---|
+| `POST /api/webhooks/shiprocket` (target) | Shiprocket | Optional `x-webhook-token`; the order is re-verified with Shiprocket either way | Yes - unique `orders.txn_id = SR-<id>` | Target |
+| `GET /api/shiprocket/catalog/products` | Shiprocket (pull) | none | n/a | **Must exist on the host registered in the Shiprocket dashboard** |
+| `GET /api/shiprocket/catalog/collections` | Shiprocket (pull) | none | n/a | same |
+| `GET /api/shiprocket/catalog/collection-products` | Shiprocket (pull) | none | n/a | same |
+| `POST /api/payment/webhook` (legacy) | Easebuzz | reverse-hash | yes | Lives on Vercel |
+| `POST /api/webhooks/whatsapp` (legacy) | Meta | `X-Hub-Signature-256` HMAC + verify token | yes (message-id dedupe) | Lives on Vercel |
 
-## 6. Order state machine
-```
-pending --payment verified (reverse-hash | Easebuzz retrieve | webhook)--> placed
-pending --gateway failure / abandoned--> failed | payment_failed | cancelled_payment
-partial COD: cod_pending --Rs 100 advance verified--> placed   (orders.total = items + 50; courier collects items + 50 - 100)
-placed --> confirmed --AWB--> shipped --> delivered
-placed | confirmed --admin cancel--> cancelled   (stock restored once)
-```
-Guarantees: stock decrements once (`stock_movements` unique key); shipment booked once (`claim_shipment_booking`); inbound WhatsApp deduped (`processed_inbound_messages`); outbound deduped (`message_queue.dedupe_key`); every transition audited in `order_events`.
-**Unverified:** the exact live `orders.status` strings used by the weekly-orders SQL whitelist.
+---
 
-## 7. Outage matrix
-| Down | Customer impact |
+## 4. Cron inventory (target state)
+
+| Job | Route | Frequency | Runner | Notes |
+|---|---|---|---|---|
+| scheduled-communications | `/api/cron/scheduled-communications` | daily 10:00 | Vercel | running today |
+| clean-old-logs | `/api/cron/clean-old-logs` | daily 02:00 | Vercel | running today |
+| process-message-queue | `/api/cron/process-message-queue` | every minute | pg_cron **or** Cloudflare Cron | **not scheduled** - the retry safety net |
+| retry-failed-messages | `/api/cron/retry-failed-messages` | every 5 min | same | **not scheduled** |
+| reconcile-payments | `/api/cron/reconcile-payments` | every 10-15 min | same | **not scheduled** |
+| shiprocket-pending | `/api/cron/shiprocket-pending` | every 10-15 min | same | **not scheduled** |
+| housekeeping | `/api/cron/housekeeping` | daily 02:30 | Vercel | expire stale pending orders, release stock |
+
+All cron routes require `Authorization: Bearer $CRON_SECRET`.
+
+**Why not Vercel crons?** The account is on Vercel Hobby, where crons run
+**once per day** with no timing precision. The minute-level jobs above are
+impossible there. Pick **one** external runner and do not run both, or every
+message goes out twice.
+
+---
+
+## 5. Environment variables by system
+
+**Names only. No values in this repo.**
+
+**Cloudflare Pages (storefront + commerce)**
+
+| Name | Kind |
 |---|---|
-| Vercel / admin | browse + cart OK; Fastrr checkout unavailable -> WhatsApp ordering link; verified orders stay valid |
-| WABA / Meta | no impact on orders; messages wait in the queue and retry |
-| Supabase | storefront pages still render (static catalogue + fallback ratings); checkout depends on it via the backend |
-| Cloudflare | whole storefront; roll back the deployment or repoint DNS |
+| `APP_ENV`, `SITE_ORIGIN`, `BACKEND_ORIGIN` | public |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | public |
+| `SUPABASE_SERVICE_ROLE_KEY` | **secret** |
+| `SHIPROCKET_CHECKOUT_API_KEY`, `SHIPROCKET_CHECKOUT_API_SECRET` | **secret** |
+| `SHIPROCKET_WEBHOOK_TOKEN` | **secret** (optional) |
+| `SHIPROCKET_CHECKOUT_API_BASE`, `SHIPROCKET_CHECKOUT_ENABLED` | public |
+| `SOCIAL_PROOF_LIVE` | public |
+| `GA4_ID`, `META_PIXEL_ID`, `CLARITY_ID`, `ANALYTICS_FORCE` | public |
 
-## 8. SEO, feed and content-migration summary
-See `02_SEO_FEED_REPORT.md`. Content pages (about, blogs with 9 articles, FAQ, contact, 4 policies, testimonials) are now served by this storefront, so the old "content 302 to legacy origin" cutover risk is closed; `/reviews` -> `/testimonials` is 301. Legacy product URLs keep their slugs; 9 redirects ported. **Action before cutover:** run `node scripts/catalog-drift.mjs` against production Supabase and compare the live sitemap with `/sitemap.xml`.
+**Vercel (admin + WABA)** - kept in the Vercel project, never in this repo:
+`APP_ENV`, `NEXT_PUBLIC_SITE_ORIGIN`, `NEXT_PUBLIC_BACKEND_ORIGIN`,
+`STOREFRONT_ORIGINS` (add the Cloudflare origin), `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, `CRON_SECRET`, `EASEBUZZ_*`,
+`ICARRY_*`, `WHATSAPP_*`, `SHIPROCKET_CHECKOUT_API_KEY`,
+`SHIPROCKET_CHECKOUT_API_SECRET`, `SHIPROCKET_CHECKOUT_API_BASE`,
+`SHIPROCKET_CHECKOUT_ENABLED`, `SHIPROCKET_ENCRYPTION_KEY`,
+`WHATSAPP_ENABLED`, `WHATSAPP_TEST_ALLOWLIST`.
+
+---
+
+## 6. Operational checklist
+
+**After every deploy**
+
+- `node scripts/catalog-drift.mjs` against production Supabase: zero drift.
+- Preview health: `env` is `staging`, `ratings` and `weekly` say `live`.
+- A product page, a category page and the cart still render.
+- `/api/cart/validate` returns server prices.
+
+**Before the cutover**
+
+- A real test order on the preview, with stock checked down and the WhatsApp
+  message received.
+- The webhook fired twice: still one order.
+- The production sitemap and feed compared with the live ones.
+- DNS TTL lowered to 300.
+
+**Daily, after the cutover**
+
+- `orders` rows with a `txn_id` that has no matching `order_events` entry.
+- `message_queue` rows stuck in `pending` for more than 15 minutes.
+- Cloudflare Pages function error rate and the Workers daily request count
+  (the limit is 100,000).
+- `stock_movements` totals versus `stock_quantity`.
+

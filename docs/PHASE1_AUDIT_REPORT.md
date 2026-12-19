@@ -1,5 +1,12 @@
 # Vyra Herbals: Phase 1 Audit and Integration Report
 
+> **Historical record - 2026-12-14, read-only audit.** Its findings were still
+> true when it was written and several are still true (stock is never
+> decremented; the sub-daily crons are not scheduled). It audits the
+> first-generation prod codebase, which has since been rebuilt - the Next.js
+> app that runs today lives in the prod fork `Kbs-sol/vyra-herbals`. For
+> the current plan read `docs/00_OBJECTIVE.md` and `docs/01_ARCHITECTURE.md`.
+
 Date: 2026-12-14. Method: read-only. Source review of 3 repos, plus public GET/HEAD requests to
 production, `vyraa.pages.dev` and the sandbox. **No orders, payments, WhatsApp messages, shipments
 or database writes were made. Nothing was pushed to any of your repos.**

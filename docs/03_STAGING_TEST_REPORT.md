@@ -1,5 +1,11 @@
 # Staging test report (sandbox, 2026-12-14)
 
+> **Historical record - 2026-12-14, sandbox only.** It records what was
+> tested then, against a build that predates the target architecture. It is
+> kept for the manual test script and the catalogue-drift result. The plan
+> actually being executed is `docs/04_READINESS_ROLLBACK.md`, and the
+> backend it describes is the Vercel repo `Kbs-sol/vyra-herbal`.
+
 Environment: `wrangler pages dev` (workerd) on the sandbox, built from this repo. No real orders, payments or WhatsApp messages were made.
 
 ## Storefront (this repo)

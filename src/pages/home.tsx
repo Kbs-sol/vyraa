@@ -1,3 +1,4 @@
+import { runtime } from '../env'
 import {
   Layout, Icon, Marquee, ProductCard, SectionHead, countIn,
 } from '../components'
@@ -14,19 +15,22 @@ const JOURNAL = [
 ]
 
 export const Home = () => {
-  const kit = productBySlug('vyra-all-in-one-hair-growth-kit')!
+  const kit = productBySlug('vyra-healthy-hair-kit')!
   const oil = productBySlug('VYRA-OIL-100')!
   const best = bestSellers().slice(0, 8)
   /* verified figures only: derived from the reviews dataset shipped with the site */
   const rt = ratingTotals(), revAvg = rt.avg
   return (
     <Layout
-      title="Vyra Herbals | Truth in Every Drop"
+      title="Herbal Hair Oil, Shampoo & Kits for Hair Fall | Vyra Herbals"
+      desc="100% natural, handmade herbal hair oil, shampoo and kits for hair fall, growth and dandruff. Follow the 12-week routine. Free shipping across India."
       active="home"
       head={<><link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/hero/hero-ba-1-360.avif 360w, /static/img/hero/hero-ba-1-520.avif 520w, /static/img/hero/hero-ba-1-760.avif 760w, /static/img/hero/hero-ba-1-1040.avif 1040w" imagesizes="(min-width: 880px) 280px, 46vw" fetchpriority="high" /><link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/hero/hero-ba-2-360.avif 360w, /static/img/hero/hero-ba-2-520.avif 520w, /static/img/hero/hero-ba-2-760.avif 760w, /static/img/hero/hero-ba-2-1040.avif 1040w" imagesizes="(min-width: 880px) 280px, 46vw" fetchpriority="high" /></>}
       ld={[
-        { '@context': 'https://schema.org', '@type': 'Organization', name: 'Vyra Herbals', url: 'https://www.vyraherbals.com/', logo: 'https://www.vyraherbals.com/static/img/brand/logo.png', sameAs: [site.instagram, site.youtube] },
-        { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vyra Herbals', url: 'https://www.vyraherbals.com/', potentialAction: { '@type': 'SearchAction', target: 'https://www.vyraherbals.com/search?q={search_term_string}', 'query-input': 'required name=search_term_string' } },
+        { '@context': 'https://schema.org', '@type': 'Organization', name: 'Vyra Herbals', url: runtime().siteOrigin + '/', logo: runtime().siteOrigin + '/static/img/brand/logo.png', sameAs: [site.instagram, site.youtube].filter(Boolean),
+          contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: site.phone, email: site.email, areaServed: 'IN', availableLanguage: ['en', 'hi', 'te'] },
+          address: { '@type': 'PostalAddress', addressLocality: 'Mandamarri', addressRegion: 'Telangana', postalCode: '504231', addressCountry: 'IN' } },
+        { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vyra Herbals', url: runtime().siteOrigin + '/', inLanguage: 'en-IN', potentialAction: { '@type': 'SearchAction', target: runtime().siteOrigin + '/search?q={search_term_string}', 'query-input': 'required name=search_term_string' } },
       ]}
     >
       {/* 1. Category circular rail (compact with images like Avimee reference) */}
@@ -63,7 +67,7 @@ export const Home = () => {
               <b>12-WEEK ROUTINE</b> <Icon n="arrow" />
             </a>
             <div class="unit-header__savings">
-              Save <b>{off(kit)}%</b> on the Complete Kit
+              Save <b>{off(kit)}%</b> on the Healthy Hair Kit
             </div>
           </div>
 
@@ -93,8 +97,9 @@ export const Home = () => {
             {/* Product & Action Half: Clean Product Buy Card */}
             <div class="unit-combo">
               <div class="unit-combo__meta">
-                <span class="chip-sm">ALL-IN-ONE COMBO</span>
+                <span class="chip-sm">3-STEP KIT</span>
                 <h2 class="unit-combo__name">{kit.name}</h2>
+                <ul class="unit-combo__includes" aria-label="What is in the kit"><li>Hair Oil 100 ml</li><li>Shampoo 200 ml</li><li>Hair Mask 200 g</li></ul>
                 <div class="price-row" style="margin-top: 4px;">
                   <b class="price-now">{inr(kit.price)}</b>
                   {kit.mrp && <s class="price-was">{inr(kit.mrp)}</s>}
@@ -107,7 +112,7 @@ export const Home = () => {
               <div class="unit-combo__checkout">
                 <div class="unit-combo__actions">
                   <button type="button" class="btn btn--block btn--combo-primary" data-add={kit.slug}>
-                    <Icon n="bag" /> Add to bag
+                    <Icon n="bag" /> Add to cart
                   </button>
                   <a class="btn btn--block btn--combo-buy" href={`/product/${kit.slug}`}>
                     Buy now

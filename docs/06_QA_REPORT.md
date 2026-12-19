@@ -1,5 +1,11 @@
 # Page-by-page QA report (storefront, staging mode)
 
+> **Historical record - 2026-12-17.** The screenshots in `docs/qa/` are the
+> current evidence that the **pages** render correctly on desktop and
+> mobile, and they still stand. They predate the target architecture and
+> say nothing about the commerce functions, which are not built yet. For
+> what is confirmed and what is not, read `docs/05_STATUS_LISTS.md`.
+
 Method: Playwright + Chromium against `wrangler pages dev` (build of this branch). Desktop 1366x900 and mobile 390x844 (touch). Screenshots are in `docs/qa/` (`p4-*` and `p5-*` are this round). No real orders, payments or messages were made.
 Labels: **Confirmed** (ran it) / **Partial** / **Unverified** / **Broken** / **Action** (needs you).
 
