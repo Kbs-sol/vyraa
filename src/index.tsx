@@ -35,7 +35,10 @@ app.route('/api', api)
 /* Legacy URLs -> canonical (301), carried over from the live site's next.config.ts */
 const LEGACY: Record<string, string> = {
   '/category/tools': '/category/combs-tools',
-  '/product/hair-oil-500ml': '/product/hVYRA-OIL-500',
+  '/product/hair-oil-500ml': '/product/VYRA-OIL-500',
+  '/product/hvyra-oil-500': '/product/VYRA-OIL-500',
+  '/journal': '/blogs',
+  '/signup': '/',
   '/product/hair-oil-200ml': '/product/VYRA-OIL-200',
   '/product/herbal-hair-oil': '/product/VYRA-OIL-200',
   '/product/hair-oil-200ml-combo-2': '/product/VYRA-OIL-200-COMBO',
@@ -47,7 +50,11 @@ const LEGACY: Record<string, string> = {
 }
 app.use('*', async (c, next) => {
   const to = LEGACY[c.req.path.toLowerCase().replace(/\/+$/, '')]
-  if (to) return c.redirect(to, 301)
+  if (to) {
+    /* keep campaign parameters (utm_*, fbclid, gclid) so ad attribution survives the 301 */
+    const q = new URL(c.req.url).search
+    return c.redirect(to + (to.includes('?') ? '' : q), 301)
+  }
   await next()
 })
 

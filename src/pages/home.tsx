@@ -9,9 +9,9 @@ import {
 const EMOJI: Record<string, string> = { 'hair-fall': '\u{1F33F}', 'hair-growth': '\u2728', dandruff: '\u2744\uFE0F', 'dry-damage': '\u{1F4A7}' }
 
 const JOURNAL = [
-  { img: '/static/img/blog/hair-oiling.webp', tag: 'Ritual', t: 'Hair oiling: how, when and how often', u: '/blogs/hair-oiling-how-when-how-often' },
-  { img: '/static/img/blog/rosemary.webp', tag: 'Herbs', t: 'Rosemary leaves for hair growth: a powerful herb for scalp and hair health', u: '/blogs/rosemary-leaves-for-hair-growth-a-powerful-herb-for-scalp-hair-health' },
-  { img: '/static/img/blog/scalp-massager.webp', tag: 'Tools', t: 'Scalp massager with silicone bristles: gentle care for a healthier scalp', u: '/blogs/scalp-massager-with-silicone-bristles-gentle-care-for-a-healthier-scalp' },
+  { img: '/static/img/blog/hair-oiling-how-when-how-often-640.webp', tag: 'Ritual', min: 3, t: 'Hair oiling: how, when and how often', d: 'The right amount, the right time, and how often your scalp type needs it.', alt: 'Warm herbal hair oil being applied to the scalp with fingertips', u: '/blogs/hair-oiling-how-when-how-often' },
+  { img: '/static/img/blog/rosemary-leaves-for-hair-growth-a-powerful-herb-for-scalp-ha-640.webp', tag: 'Herbs', min: 2, t: 'Rosemary leaves for hair growth', d: 'Why this traditional herb is used for scalp circulation and stronger roots.', alt: 'Fresh rosemary leaves used in herbal hair oil and scalp rinses', u: '/blogs/rosemary-leaves-for-hair-growth-a-powerful-herb-for-scalp-hair-health' },
+  { img: '/static/img/blog/scalp-massager-with-silicone-bristles-gentle-care-for-a-heal-640.webp', tag: 'Tools', min: 2, t: 'Scalp massager with silicone bristles', d: 'Gentle care for a healthier scalp, with oil and with shampoo.', alt: 'Silicone scalp massager used for gentle scalp massage during hair oiling', u: '/blogs/scalp-massager-with-silicone-bristles-gentle-care-for-a-healthier-scalp' },
 ]
 
 export const Home = () => {
@@ -27,7 +27,7 @@ export const Home = () => {
       active="home"
       head={<><link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/hero/hero-ba-1-360.avif 360w, /static/img/hero/hero-ba-1-520.avif 520w, /static/img/hero/hero-ba-1-760.avif 760w, /static/img/hero/hero-ba-1-1040.avif 1040w" imagesizes="(min-width: 880px) 280px, 46vw" fetchpriority="high" /><link rel="preload" as="image" type="image/avif" imagesrcset="/static/img/hero/hero-ba-2-360.avif 360w, /static/img/hero/hero-ba-2-520.avif 520w, /static/img/hero/hero-ba-2-760.avif 760w, /static/img/hero/hero-ba-2-1040.avif 1040w" imagesizes="(min-width: 880px) 280px, 46vw" fetchpriority="high" /></>}
       ld={[
-        { '@context': 'https://schema.org', '@type': 'Organization', name: 'Vyra Herbals', url: runtime().siteOrigin + '/', logo: runtime().siteOrigin + '/static/img/brand/logo.png', sameAs: [site.instagram, site.youtube].filter(Boolean),
+        { '@context': 'https://schema.org', '@type': 'Organization', name: 'Vyra Herbals', url: runtime().siteOrigin + '/', logo: runtime().siteOrigin + '/static/img/brand/logo.webp', sameAs: [site.instagram, site.youtube].filter(Boolean),
           contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: site.phone, email: site.email, areaServed: 'IN', availableLanguage: ['en', 'hi', 'te'] },
           address: { '@type': 'PostalAddress', addressLocality: 'Mandamarri', addressRegion: 'Telangana', postalCode: '504231', addressCountry: 'IN' } },
         { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Vyra Herbals', url: runtime().siteOrigin + '/', inLanguage: 'en-IN', potentialAction: { '@type': 'SearchAction', target: runtime().siteOrigin + '/search?q={search_term_string}', 'query-input': 'required name=search_term_string' } },
@@ -167,10 +167,22 @@ export const Home = () => {
       {/* 5. best sellers */}
       <section class="section" aria-labelledby="best-title">
         <div class="wrap">
-          <SectionHead eyebrow="Most loved" title="Best Sellers" more={{ href: '/best-sellers', label: 'View all' }} />
+          <SectionHead id="best-title" eyebrow="Most loved" title="Best Sellers" more={{ href: '/best-sellers', label: 'View all' }} />
           <div class="rail-wrap" data-rail-wrap>
             <button type="button" class="rail-arrow rail-arrow--prev" data-rail-prev aria-label="Previous products"><Icon n="arrow" /></button>
             <div class="rail">{best.map((f, i) => (<ProductCard f={f} eager={i < 2} />))}</div>
+            <button type="button" class="rail-arrow rail-arrow--next" data-rail-next aria-label="Next products"><Icon n="arrow" /></button>
+          </div>
+        </div>
+      </section>
+
+      {/* 5b. all products */}
+      <section class="section section--tight" aria-labelledby="all-title">
+        <div class="wrap">
+          <SectionHead id="all-title" eyebrow="The full range" title="All Products" more={{ href: '/shop', label: 'View all' }} />
+          <div class="rail-wrap" data-rail-wrap>
+            <button type="button" class="rail-arrow rail-arrow--prev" data-rail-prev aria-label="Previous products"><Icon n="arrow" /></button>
+            <div class="rail">{families.map((f) => (<ProductCard f={f} />))}</div>
             <button type="button" class="rail-arrow rail-arrow--next" data-rail-next aria-label="Next products"><Icon n="arrow" /></button>
           </div>
           <div class="center-cta"><a class="btn btn--outline" href="/shop">Browse all {families.length} products</a></div>
@@ -180,27 +192,27 @@ export const Home = () => {
       {/* 6. customer transformation gallery (community proof) */}
       <section class="section ba" aria-labelledby="ba-title">
         <div class="wrap">
-          <SectionHead eyebrow="Real transformations" title="Customer Growth Gallery" sub="Photos shared by our community after about 12 weeks of consistent herbal ritual." more={{ href: '/testimonials', label: 'See more stories' }} />
+          <SectionHead id="ba-title" eyebrow="Real transformations" title="Customer Growth Gallery" sub="Photos shared by our community after about 12 weeks of consistent herbal ritual." more={{ href: '/testimonials', label: 'See more stories' }} />
           <div class="ba__rail" id="ba-rail">
             {beforeAfter.map((src, i) => (
               <figure class="ba__item" data-zoom={src}>
-                <img src={src} alt={`Customer before and after ${i + 1}`} width="340" height="340" loading="lazy" />
+                <img src={src} alt={`Customer hair growth photo ${i + 1}: before and after about 12 weeks of herbal hair care`} width="340" height="340" loading="lazy" />
               </figure>
             ))}
           </div>
           <div class="dots" data-dots="ba-rail" aria-hidden="true" />
-          <p class="ba__note"><Icon n="arrow" /> Swipe to see more. Tap a photo to enlarge.</p>
+          <p class="ba__note"><Icon n="arrow" /> Slides automatically. Touch to pause, tap a photo to enlarge.</p>
         </div>
       </section>
 
       {/* 8. customer stories */}
-      <section class="section stories" aria-labelledby="stories-title">
+      <section class="section stories" id="customerStoriesSection" aria-labelledby="stories-title">
         <div class="wrap">
-          <SectionHead eyebrow="In their words" title="Customer stories" sub="Short video stories from people who use Vyra every week." />
+          <SectionHead id="stories-title" eyebrow="In their words" title="Customer stories" sub="Short video stories from people who use Vyra every week." />
           <div class="story-rail">
             {stories.map((s, i) => (
               <button type="button" class="story" data-video={s.drive} data-youtube={(s as any).youtube || ''} aria-label={`Play customer story ${i + 1}`}>
-                <img src={s.img} alt="" width="190" height="338" loading="lazy" />
+                <img src={s.img} alt={`Vyra customer story ${i + 1}: video review thumbnail`} width="190" height="338" loading="lazy" />
                 <span class="story__play"><Icon n="play" fill /></span>
               </button>
             ))}
@@ -310,12 +322,20 @@ export const Home = () => {
         </div>
       </section>
 
-      <section class="section section--tight" aria-labelledby="journal-title">
+      <section class="section section--tight journal" aria-labelledby="journal-title">
         <div class="wrap">
-          <SectionHead eyebrow="Journal" title="Hair care, explained" more={{ href: '/blogs', label: 'All articles' }} />
+          <SectionHead id="journal-title" eyebrow="Journal" title="Hair care, explained" more={{ href: '/blogs', label: 'All articles' }} />
           <div class="posts">
             {JOURNAL.map((p) => (
-              <a class="post" href={p.u}><img src={p.img} alt="" width="320" height="240" loading="lazy" /><span><small>{p.tag}</small><b>{p.t}</b></span></a>
+              <a class="post" href={p.u}>
+                <span class="post__img"><img src={p.img} alt={p.alt} width="640" height="480" loading="lazy" decoding="async" /></span>
+                <span class="post__body">
+                  <small>{p.tag} {'\u00B7'} {p.min} min read</small>
+                  <b>{p.t}</b>
+                  <em>{p.d}</em>
+                  <span class="post__more">Read article <Icon n="arrow" /></span>
+                </span>
+              </a>
             ))}
           </div>
         </div>

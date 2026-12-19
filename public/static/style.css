@@ -1776,3 +1776,60 @@ select.vdrop:focus-visible { outline: 2px solid var(--terra); outline-offset: 2p
 /* Phase 5b: counter/hint anchor to the image, not the whole gallery block (they overlapped the weekly-orders line) */
 .gallery__stage { position: relative; }
 .drawer__wa { justify-self: center; font-size: 13px; color: var(--muted); text-decoration: underline; padding: 4px 8px; min-height: 36px; }
+
+/* ==========================================================================
+   Round 6: minimal borderless product cards, journal, gallery, audit fixes
+   ========================================================================== */
+.pcard, .pcard--best { background: transparent; border: 0; border-radius: 0; overflow: visible; box-shadow: none; }
+.pcard__media { border-radius: var(--radius); background: var(--peach); }
+.pcard__body { padding: 10px 2px 0; gap: 6px; }
+.pcard__eyebrow { margin-top: 0; }
+.pcard .pcard__title { font-size: 18px; min-height: 2.4em; }
+.pcard__proof, .pcard__sub, .pcard__norev { display: none; }
+.pcard__buy { gap: 10px; padding-top: 2px; }
+.pcard__buy .btn--bag { border-radius: 999px; }
+.pcard__discount-tag { display: none; }
+/* exactly one pill per card, top-left of the image */
+.pcard__pill { position: absolute; top: 10px; left: 10px; z-index: 2; border-radius: 999px; padding: 4px 11px; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; line-height: 1.3; box-shadow: 0 2px 8px rgba(0, 0, 0, .16); }
+.pcard__pill--best { background: var(--ink); color: var(--sand); }
+.pcard__pill--off { background: #1e662c; color: #fff; }
+.pcard__pill[hidden] { display: none; }
+.vdrop { border-radius: 999px; background-color: transparent; padding-left: 14px; }
+select.vdrop { background-color: rgba(255, 255, 255, .55); -moz-appearance: none; }
+select.vdrop::-ms-expand, .select::-ms-expand { display: none; }
+.select { -moz-appearance: none; }
+.vdrop--static { border-radius: 999px; }
+/* lazy placeholders: never a blank hole while an image loads */
+img[loading='lazy'] { background-color: rgba(27, 40, 30, .05); }
+.blog-card__img, .post__img { background: var(--sage); }
+
+/* journal (home) */
+.journal .posts { display: grid; gap: 16px; }
+.journal .post { display: grid; grid-template-columns: 1fr; gap: 0; align-items: stretch; background: var(--paper); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); transition: transform .25s, box-shadow .25s; }
+.journal .post:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.journal .post__img { display: block; aspect-ratio: 4 / 3; overflow: hidden; }
+.journal .post img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; border-radius: 0; transition: transform .5s; }
+.journal .post:hover img { transform: scale(1.04); }
+.journal .post__body { display: grid; gap: 8px; padding: 16px 18px 18px; align-content: start; }
+.journal .post small { color: var(--terra); font-weight: 700; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.journal .post b { font-size: 19px; line-height: 1.25; }
+.journal .post em { font-style: normal; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.journal .post__more { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+.journal .post__more .icon { width: 15px; height: 15px; transition: transform .2s; }
+.journal .post:hover .post__more .icon { transform: translateX(3px); }
+@media (min-width: 760px) { .journal .posts { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
+@media (max-width: 759px) {
+  .journal .posts { grid-auto-flow: column; grid-auto-columns: min(80vw, 320px); grid-template-columns: none; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -18px; padding: 2px 18px 12px; scrollbar-width: none; }
+  .journal .posts::-webkit-scrollbar { display: none; }
+  .journal .post { scroll-snap-align: start; }
+}
+
+/* growth gallery: slow auto-scroll (JS adds .is-auto; snap is off while it glides) */
+.ba__rail.is-auto { scroll-snap-type: none; }
+.ba__item { cursor: zoom-in; }
+
+/* audit fixes */
+.article__hero { aspect-ratio: auto; object-fit: contain; height: auto; max-height: none; background: transparent; }
+body.has-buybar { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.footer__legal { padding-bottom: 8px; }
+@media (max-width: 899px) { .footer { padding-bottom: calc(34px + 14px); } }

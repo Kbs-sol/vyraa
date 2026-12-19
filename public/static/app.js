@@ -22,7 +22,7 @@
   /* ------------------------------------------------------------ cart */
   var KEY = 'vyra_cart_v2';
   var cart = [];
-  function load() { try { cart = JSON.parse(localStorage.getItem(KEY) || '[]').filter(function (l) { return DATA.items[l.sku]; }); } catch (e) { cart = []; } }
+  function load() { try { var al = DATA.alias || {}; cart = JSON.parse(localStorage.getItem(KEY) || '[]').map(function (l) { if (al[l.sku]) l.sku = al[l.sku]; return l; }).filter(function (l) { return DATA.items[l.sku]; }); } catch (e) { cart = []; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
   function count() { return cart.reduce(function (a, l) { return a + l.qty; }, 0); }
   function total() { return cart.reduce(function (a, l) { return a + DATA.items[l.sku].p * l.qty; }, 0); }
@@ -91,7 +91,7 @@
   }
   function suggestions() {
     return DATA.families.slice().sort(function (a, b) { return (b.o || 0) - (a.o || 0); }).slice(0, 3).map(function (f) {
-      return '<div class="sugg"><a href="/product/' + f.s + '"><img src="' + f.i + '" alt="" width="56" height="56" loading="lazy"></a><div><b>' + esc(f.t) + '</b><small>From ' + inr(f.p) + '</small></div><button type="button" class="btn btn--sm btn--outline" data-add="' + f.s + '" style="margin:0">Add</button></div>';
+      return '<div class="sugg"><a href="/product/' + f.s + '"><img src="' + f.i + '" alt="' + esc(f.t) + '" width="56" height="56" loading="lazy"></a><div><b>' + esc(f.t) + '</b><small>From ' + inr(f.p) + '</small></div><button type="button" class="btn btn--sm btn--outline" data-add="' + f.s + '" style="margin:0">Add</button></div>';
     }).join('');
   }
   function render() {
@@ -106,7 +106,7 @@
     }
     body.innerHTML = cart.map(function (l) {
       var it = DATA.items[l.sku];
-      return '<div class="citem"><a href="' + it.u + '"><img src="' + it.i + '" alt="" width="76" height="76"></a><div>' +
+      return '<div class="citem"><a href="' + it.u + '"><img src="' + it.i + '" alt="' + esc(it.n || 'Cart item') + '" width="76" height="76"></a><div>' +
         '<b>' + esc(it.n) + '</b>' + (it.l ? '<small>' + esc(it.l) + '</small>' : '') +
         '<div class="citem__row"><div class="qty"><button type="button" data-q="-1" data-sku="' + l.sku + '" aria-label="Decrease">&minus;</button><output>' + l.qty + '</output><button type="button" data-q="1" data-sku="' + l.sku + '" aria-label="Increase">+</button></div>' +
         '<strong>' + inr(it.p * l.qty) + '</strong></div>' +
@@ -175,7 +175,7 @@
 
   /* ------------------------------------------------------------ card variant switching */
   function applyVariant(card, d, sku) {
-    var price = $('[data-role=price]', card), mrp = $('[data-role=mrp]', card), img = $('[data-role=img]', card), size = $('[data-role=size]', card), off = $('[data-role=off]', card);
+    var price = $('[data-role=price]', card), mrp = $('[data-role=mrp]', card), img = $('[data-role=img]', card), size = $('[data-role=size]', card), off = $('[data-role=pill][data-kind=off]', card);
     var p = +d.price, m = +d.mrp || 0;
     if (price) price.textContent = inr(p);
     if (mrp) { if (m > p) { mrp.textContent = inr(m); mrp.hidden = false; } else mrp.hidden = true; }
@@ -240,7 +240,7 @@
         box.classList.add('is-open'); return;
       }
       box.innerHTML = hits.map(function (f) {
-        return '<a href="/product/' + f.s + '" role="option"><img src="' + f.i + '" alt="" width="44" height="44"><span><b>' + esc(f.t) + '</b><small>From ' + inr(f.p) + '</small></span></a>';
+        return '<a href="/product/' + f.s + '" role="option"><img src="' + f.i + '" alt="' + esc(f.t) + '" width="44" height="44"><span><b>' + esc(f.t) + '</b><small>From ' + inr(f.p) + '</small></span></a>';
       }).join('') + '<a class="suggest__all" href="/search?q=' + encodeURIComponent(v) + '">See all results for "' + esc(v) + '"</a>';
       box.classList.add('is-open');
     }
@@ -277,7 +277,7 @@
     }
     function fmtOff(p, m) { return m > p ? Math.round((m - p) / m * 100) + '% off' : ''; }
     function setGallery(imgs) {
-      track.innerHTML = imgs.map(function (s, i) { return '<div class="gallery__slide"><img src="' + s + '" alt="" width="800" height="800"' + (i ? ' loading="lazy"' : '') + '></div>'; }).join('');
+      track.innerHTML = imgs.map(function (s, i) { return '<div class="gallery__slide"><img src="' + s + '" alt="' + esc((document.querySelector('h1') || {}).textContent || 'Vyra product') + ' - photo ' + (i + 1) + '" width="800" height="800"' + (i ? ' loading="lazy"' : '') + '></div>'; }).join('');
       thumbs.innerHTML = imgs.map(function (s, i) { return '<button type="button" data-th="' + i + '" class="' + (i ? '' : 'is-on') + '" aria-label="Image ' + (i + 1) + '"><img src="' + s + '" alt="" width="68" height="68"></button>'; }).join('');
       count.textContent = '1 / ' + imgs.length; track.scrollLeft = 0;
     }
@@ -369,6 +369,30 @@
       rail.addEventListener('scroll', chk, { passive: true }); window.addEventListener('resize', chk); chk();
     });
   }
+  /* slow, smooth auto-scroll for the customer growth gallery (pauses on touch/hover/focus, offscreen, hidden tab, reduced motion) */
+  function initAutoScroll() {
+    var rail = document.getElementById('ba-rail'); if (!rail || rail.children.length < 2) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var SPEED = 22; /* px per second: slow enough to read each photo */
+    var paused = false, visible = false, last = 0, pos = 0, resumeT = 0, raf = 0, dir = 1;
+    function stop(ms) { paused = true; clearTimeout(resumeT); resumeT = setTimeout(function () { pos = rail.scrollLeft; paused = false; }, ms || 3500); }
+    function tick(t) {
+      raf = requestAnimationFrame(tick);
+      if (!last) last = t; var dt = Math.min(64, t - last); last = t;
+      if (paused || !visible || document.hidden) return;
+      var max = rail.scrollWidth - rail.clientWidth; if (max <= 0) return;
+      pos += dir * SPEED * dt / 1000;
+      if (pos >= max) { pos = max; dir = -1; stop(1800); } else if (pos <= 0) { pos = 0; dir = 1; stop(1800); }
+      rail.scrollLeft = pos;
+    }
+    rail.classList.add('is-auto');
+    ['touchstart', 'pointerdown', 'wheel', 'focusin'].forEach(function (ev) { rail.addEventListener(ev, function () { stop(4500); }, { passive: true }); });
+    rail.addEventListener('mouseenter', function () { paused = true; clearTimeout(resumeT); });
+    rail.addEventListener('mouseleave', function () { pos = rail.scrollLeft; paused = false; });
+    rail.addEventListener('scroll', function () { if (paused) pos = rail.scrollLeft; }, { passive: true });
+    if ('IntersectionObserver' in window) { new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) pos = rail.scrollLeft; }, { threshold: 0.25 }).observe(rail); } else visible = true;
+    raf = requestAnimationFrame(tick);
+  }
   function initReveal() {
     var els = $$('.reveal'); if (!els.length) return;
     if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return; }
@@ -425,7 +449,7 @@
       $$('.pill', card).forEach(function (p) { p.classList.toggle('is-on', p === pill); p.setAttribute('aria-pressed', p === pill ? 'true' : 'false'); });
       applyVariant(card, pill.dataset, pill.dataset.sku); return;
     }
-    var zoom = t.closest('[data-zoom]'); if (zoom) { openModal('<img src="' + zoom.getAttribute('data-zoom') + '" alt="">'); return; }
+    var zoom = t.closest('[data-zoom]'); if (zoom) { openModal('<img src="' + zoom.getAttribute('data-zoom') + '" alt="' + esc((zoom.querySelector('img') || {}).alt || 'Customer photo') + '">'); return; }
     var vid = t.closest('[data-video]');
     if (vid) {
       var ytId = vid.getAttribute('data-youtube');
@@ -507,5 +531,5 @@
     });
   }
 
-  load(); render(); initSearch(); initChrome(); initFilters(); initReviewFilter(); initPdp(); initDots(); initRailArrows(); initReveal(); initTabs(); initDenseHero(); initContact();
+  load(); render(); initSearch(); initChrome(); initFilters(); initReviewFilter(); initPdp(); initDots(); initRailArrows(); initAutoScroll(); initReveal(); initTabs(); initDenseHero(); initContact();
 })();

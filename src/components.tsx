@@ -4,7 +4,7 @@ import { runtime } from './env'
 import { weeklyFor } from './lib/social'
 import {
   categories, concerns, clientCatalog, site, families, inr, off, productsIn,
-  eyebrowOf, isBestSeller, includesOf, variantLabel,
+  eyebrowOf, cardPill, includesOf, variantLabel,
   type Family, type Variant,
 } from './lib/catalog'
 
@@ -122,23 +122,18 @@ export const ProductCard = ({ f, eager, hidden }: { f: Family; eager?: boolean; 
   const sp = cur.product
   const href = `/product/${cur.slug}`
   const eyebrow = eyebrowOf(f)
-  const pct = off(sp)
+  const pill = cardPill(f)
 
   return (
-    <article class={`pcard${isBestSeller(f) ? ' pcard--best' : ''}`} data-fid={f.id} data-cat={f.category} hidden={hidden}>
+    <article class="pcard" data-fid={f.id} data-cat={f.category} hidden={hidden}>
       <a class="pcard__media" href={href} data-role="link" aria-label={f.title}>
         <img src={sp.images[0]} alt={`${f.title} - ${sp.name}`} width="480" height="480" loading={eager ? 'eager' : 'lazy'} decoding="async" data-role="img" />
-        <span class="pcard__discount-tag" data-role="off" hidden={!pct}>{pct}% OFF</span>
+        {pill && <span class={`pcard__pill pcard__pill--${pill.kind}`} data-role="pill" data-kind={pill.kind}>{pill.text}</span>}
       </a>
       <div class="pcard__body">
         {eyebrow && <p class="pcard__eyebrow">{eyebrow}</p>}
         <h3 class="pcard__title"><a href={href} data-role="link">{f.title}</a></h3>
-        <p class="pcard__sub">{f.tagline}</p>
         <VariantSelect f={f} cur={cur} />
-        <div class="pcard__proof">
-          {f.reviewCount > 0 ? <Stars rating={f.rating} count={f.reviewCount} href={`${href}#reviews`} /> : <p class="pcard__norev">No reviews yet</p>}
-          <Weekly f={f} />
-        </div>
         <div class="pcard__buy">
           <div class="pcard__price">
             <span class="price" data-role="price">{inr(sp.price)}</span>
@@ -246,7 +241,7 @@ export const Layout = (p: LayoutProps) => {
           <meta name="twitter:title" content={p.title} />
           <meta name="twitter:description" content={desc} />
           <meta name="twitter:image" content={abs(image)} />
-          <link rel="icon" href="/static/img/brand/logo.png" />
+          <link rel="icon" href="/static/img/brand/logo.webp" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
           <link rel="stylesheet" href="/static/style.css?v=14" />
@@ -355,13 +350,14 @@ export const Layout = (p: LayoutProps) => {
             <div class="sheet__grid">
               {categories.map((c) => (
                 <a href={`/category/${c.slug}`}>
-                  <img src={c.image} alt="" loading="lazy" width="120" height="120" />
+                  <img src={c.image} alt={`${c.name} category`} loading="lazy" width="120" height="120" />
                   {c.name}
                 </a>
               ))}
             </div>
             <div class="sheet__sub">Quick links</div>
             <div class="sheet__links">
+              <a href="/routine">12-Week Routine <Icon n="leaf" /></a>
               <a href="/best-sellers">Best Sellers <Icon n="flame" /></a>
               <a href="/testimonials">Customer Reviews <Icon n="star" /></a>
               <a href="/concerns">Shop by Concern <Icon n="arrow" /></a>
@@ -406,11 +402,11 @@ export const Layout = (p: LayoutProps) => {
 }
 
 /* ---------------------------------------------------------------- shared bits */
-export const SectionHead = ({ eyebrow, title, sub, center, more }: { eyebrow?: string; title: string; sub?: string; center?: boolean; more?: { href: string; label: string } }) => (
+export const SectionHead = ({ eyebrow, title, sub, center, more, id }: { eyebrow?: string; title: string; sub?: string; center?: boolean; more?: { href: string; label: string }; id?: string }) => (
   <div class={`section__head${center ? ' section__head--center' : ''}${more ? ' section__head--row' : ''}`}>
     <div>
       {eyebrow && <div class="eyebrow">{eyebrow}</div>}
-      <h2 class="h2" style={eyebrow ? 'margin-top:6px' : ''}>{title}</h2>
+      <h2 class="h2" id={id} style={eyebrow ? 'margin-top:6px' : ''}>{title}</h2>
       {sub && <p class="section__sub" style="margin-top:6px">{sub}</p>}
     </div>
     {more && (

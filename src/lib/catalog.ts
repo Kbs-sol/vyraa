@@ -26,14 +26,19 @@ export type Review = { slug: string; name: string; rating: number; text: string;
 export type Testimonial = { name: string; rating: number; text: string }
 
 export const site = siteJson
-export const products = productsJson as unknown as Product[]
-export const reviews = reviewsJson as unknown as Review[]
+/** DB slugs with known typos -> canonical slug. The legacy form keeps resolving (URL 301, saved carts, reviews). */
+export const SLUG_ALIASES: Record<string, string> = { 'hVYRA-OIL-500': 'VYRA-OIL-500' }
+const aliasKey = (s: string) => s.toLowerCase()
+const ALIAS_LC = new Map(Object.entries(SLUG_ALIASES).map(([k, v]) => [aliasKey(k), v]))
+export const canonicalSlug = (s: string) => ALIAS_LC.get(aliasKey(s)) || s
+export const products = (productsJson as unknown as Product[]).map((p) => (ALIAS_LC.has(aliasKey(p.slug)) ? { ...p, slug: canonicalSlug(p.slug) } : p))
+export const reviews = (reviewsJson as unknown as Review[]).map((r) => (ALIAS_LC.has(aliasKey(r.slug)) ? { ...r, slug: canonicalSlug(r.slug) } : r))
 export const testimonials = testimonialsJson as unknown as Testimonial[]
 export const beforeAfter = baJson as string[]
 export const stories = storiesJson as { img: string; drive: string }[]
 
 const bySlugMap = new Map(products.map((p) => [p.slug.toLowerCase(), p]))
-export const productBySlug = (s: string) => bySlugMap.get(s.toLowerCase())
+export const productBySlug = (s: string) => bySlugMap.get(canonicalSlug(s).toLowerCase())
 
 /* ------------------------------------------------------------------ */
 /* Categories (derived from analysing all 29 live SKUs)                */
@@ -59,9 +64,9 @@ export type Concern = { slug: string; name: string; short: string; lines: [strin
 export const concerns: Concern[] = [
   {
     slug: 'hair-fall',
-    name: 'Hair Loss',
-    short: 'Hair Loss',
-    lines: ['Hair', 'Loss'],
+    name: 'Hair Fall',
+    short: 'Hair Fall',
+    lines: ['Hair', 'Fall'],
     image: '/static/img/concern/hair-loss.webp',
     intro: 'Strengthen weak roots with a herbal oil routine built around rosemary, bhringraj, amla and curry leaves.',
     tip: 'Warm the oil, massage into the scalp for 5 to 10 minutes, leave for 2 hours or overnight, then wash with a sulphate-free shampoo. Two to three times a week.',
@@ -134,7 +139,7 @@ export const familyDefs: FamilyDef[] = [
       { slug: 'VYRA-OIL-100-COMBO', attrs: { size: '100 ml', pack: 'Value pack' }, note: 'Pack of 3 bottles' },
       { slug: 'VYRA-OIL-200', attrs: { size: '200 ml', pack: 'Single' } },
       { slug: 'VYRA-OIL-200-COMBO', attrs: { size: '200 ml', pack: 'Value pack' }, note: 'Pack of 2 bottles' },
-      { slug: 'hVYRA-OIL-500', attrs: { size: '500 ml', pack: 'Single' }, note: 'Family size' },
+      { slug: 'VYRA-OIL-500', attrs: { size: '500 ml', pack: 'Single' }, note: 'Family size' },
     ],
     keywords: 'oil hair oil rosemary bhringraj amla coconut',
   },
@@ -306,7 +311,8 @@ export const setLiveRatings = (byProductId: Record<string, LiveStat> | null) => 
 export const familyById = (id: string) => families.find((f) => f.id === id)
 const sku2fam = new Map<string, Family>()
 for (const f of families) for (const v of f.variants) sku2fam.set(v.slug.toLowerCase(), f)
-export const familyOfSlug = (slug: string) => sku2fam.get(slug.toLowerCase())
+export const familyOfSlug = (slug: string) => sku2fam.get(canonicalSlug(slug).toLowerCase())
+export const legacySlugs = () => SLUG_ALIASES
 export const reviewsForFamily = (f: Family) => f.variants.flatMap((v) => reviewsBySlug.get(v.slug.toLowerCase()) || [])
 
 /* ------------------------------------------------------------------ */
@@ -356,6 +362,7 @@ export const searchFamilies = (q: string) => {
 
 /** Compact catalog shipped to the browser for cart, search and variant switching. */
 export const clientCatalog = () => ({
+  alias: SLUG_ALIASES,
   items: Object.fromEntries(
     families.flatMap((f) =>
       f.variants.map((v) => [
@@ -391,6 +398,16 @@ export const rankBadge = (f: Family): string => {
   return d >= 50 ? d + '% off' : ''
 }
 export const isBestSeller = (f: Family) => bestSellers().slice(0, 4).some((x) => x.id === f.id)
+/** kits and combos are bundles: they carry the % OFF pill; hero singles carry BEST SELLER */
+export const isBundle = (f: Family) => f.category === 'kits' || f.category === 'combos'
+/** top two single-product families by 30-day orders (computed from data, never hard-coded) */
+export const heroSingles = (): Family[] => bestSellers().filter((x) => !isBundle(x) && x.reviewCount >= 0).slice(0, 2)
+/** exactly one pill per grid card: BEST SELLER (top 1-2 hero singles), XX% OFF (bundles), otherwise none */
+export const cardPill = (f: Family): { kind: 'best' | 'off'; text: string } | null => {
+  if (heroSingles().some((x) => x.id === f.id)) return { kind: 'best', text: 'Best seller' }
+  if (isBundle(f)) { const d = off(f.def.product); if (d > 0) return { kind: 'off', text: d + '% OFF' } }
+  return null
+}
 export const productsIn = (cat: string) => families.filter((f) => f.category === cat)
 
 /* ------------------------------------------------------------------ */
