@@ -304,6 +304,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center top;
   display: block;
   transition: transform .4s ease;
 }
@@ -1657,7 +1658,8 @@ a.rating:hover small { text-decoration: underline; }
 .hero-unified__link { color: var(--terra); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .unit-header__badge { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; color: inherit; }
 .unit-header__badge .icon { width: 13px; height: 13px; }
-.unit-combo__alt { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 2px; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-align: center; }
+.unit-combo__alt { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 2px; font-size: 12.5px; font-weight: 500; color: var(--muted); text-decoration: none; text-align: center; transition: color .15s ease; }
+.unit-combo__alt:hover { color: var(--ink); }
 .unit-combo__alt .icon { width: 13px; height: 13px; }
 .proof-panel { cursor: zoom-in; }
 
@@ -1767,8 +1769,7 @@ select.vdrop:focus-visible { outline: 2px solid var(--terra); outline-offset: 2p
 .hero-unified { padding-bottom: 14px; }
 .trustbar { padding-top: 2px; }
 @media (min-width: 880px) { .hero-unified { padding-bottom: 18px; } }
-.unit-combo__includes { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0; }
-.unit-combo__includes li { font-size: 12px; font-weight: 600; background: var(--peach); border-radius: 999px; padding: 4px 10px; color: var(--ink-2); }
+.unit-combo__includes { font-size: 13px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
 
 /* Shop filter row keeps the active chip in view */
 .chips { scroll-behavior: auto; }

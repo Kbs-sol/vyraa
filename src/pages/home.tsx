@@ -99,7 +99,7 @@ export const Home = () => {
               <div class="unit-combo__meta">
                 <span class="chip-sm">3-STEP KIT</span>
                 <h2 class="unit-combo__name">{kit.name}</h2>
-                <ul class="unit-combo__includes" aria-label="What is in the kit"><li>Hair Oil 100 ml</li><li>Shampoo 200 ml</li><li>Hair Mask 200 g</li></ul>
+                <p class="unit-combo__includes">Includes Hair Oil 100 ml + Shampoo 200 ml + Hair Mask 200 g</p>
                 <div class="price-row" style="margin-top: 4px;">
                   <b class="price-now">{inr(kit.price)}</b>
                   {kit.mrp && <s class="price-was">{inr(kit.mrp)}</s>}

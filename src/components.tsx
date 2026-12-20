@@ -269,7 +269,6 @@ export const Layout = (p: LayoutProps) => {
                 <a href="/track-order" aria-current={p.active === 'track' ? 'page' : undefined}>Track Order</a>
               </nav>
               <div class="hdr-actions">
-                <a class="icon-btn icon-btn--search" href="/search" aria-label="Search products"><Icon n="search" /></a>
                 <button type="button" class="icon-btn" data-open="cart" aria-label="Open cart">
                   <Icon n="bag" />
                   <span class="badge" id="cart-count" aria-live="polite">0</span>
