@@ -23,6 +23,12 @@ META_PIXEL_ID=
 CLARITY_ID=
 ANALYTICS_FORCE=
 
+# Meta Conversions API relay (/api/capi). Token is a SECRET: set with
+#   wrangler pages secret put META_CAPI_TOKEN   (or the Pages dashboard) - never commit a value.
+META_CAPI_TOKEN=
+META_TEST_EVENT_CODE=      # from Events Manager > Test events; remove after testing
+META_FASTRR_EVENTS=        # set 1 if Shiprocket Fastrr already sends InitiateCheckout/Purchase to the same Pixel
+
 # ---------------------------------------------------------------------
 # TARGET ARCHITECTURE - not wired yet. Do not fill these in until the
 # commerce functions land (docs/04_READINESS_ROLLBACK.md, step 2).

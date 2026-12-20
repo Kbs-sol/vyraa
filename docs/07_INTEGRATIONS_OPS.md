@@ -127,3 +127,8 @@ message goes out twice.
   (the limit is 100,000).
 - `stock_movements` totals versus `stock_quantity`.
 
+
+## 7. Meta Conversions API (storefront relay)
+- Pages secret `META_CAPI_TOKEN`; optional vars `META_TEST_EVENT_CODE`, `META_FASTRR_EVENTS`. Pixel id `META_PIXEL_ID` (2570242623347832).
+- Go-live: set token -> set test code -> browse staging with `ANALYTICS_FORCE=1` -> check Events Manager > Test events shows browser and server events deduplicated -> remove test code and `ANALYTICS_FORCE`.
+- If Fastrr already sends InitiateCheckout/Purchase to this Pixel, set `META_FASTRR_EVENTS=1`.

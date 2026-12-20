@@ -12,6 +12,8 @@ payment itself happens inside Shiprocket's hosted checkout.
 Read [`docs/00_OBJECTIVE.md`](docs/00_OBJECTIVE.md) first - it is the shortest
 explanation of the goal and it outranks every other document.
 
+Architecture boundary (what runs on Cloudflare vs Vercel): [`docs/08_ARCH_BOUNDARY.md`](docs/08_ARCH_BOUNDARY.md).
+
 In one line: **turn a visitor who arrives from an ad, a search or a shared link
 into a paid, trackable order, and never show a number we cannot prove.**
 

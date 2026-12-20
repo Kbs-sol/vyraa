@@ -215,7 +215,7 @@
   /* ------------------------------------------------------------ search suggestions */
   function trackSearchPage() {
     var q = new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('searchtext');
-    if (q && location.pathname === '/search' && window.VyraTrack && window.VyraTrack.enabled) { try { window.VyraTrack.track('search', { ga: { search_term: q }, meta: { search_string: q } }); } catch (e) {} }
+    if (q && location.pathname === '/search' && window.VyraTrack && window.VyraTrack.enabled) { try { window.VyraTrack.track('search', { ga: { search_term: q }, meta: { search_string: q, content_type: 'product', currency: 'INR' } }); } catch (e) {} }
   }
   function initSearch() {
     trackSearchPage();

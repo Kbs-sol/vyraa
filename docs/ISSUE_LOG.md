@@ -32,3 +32,13 @@
 - D8 The basket is "cart" in all UI copy (was a mix of bag/cart).
 - D9 The cart drawer offers a WhatsApp order link as a visible fallback (objective: WhatsApp when checkout cannot start). It never marks an order paid.
 - Q0 still open: which GitHub Issue number is the coordination log?
+
+## Round 6 (owner feedback: UI, SEO/AEO/GEO, Meta, boundary)
+- D10 Card pill rule: BEST SELLER only on hero singles (top 1-2 by recent orders), XX% OFF on kits/bundles, never both. Ratings/weekly proof stay on PDP only.
+- D11 Slug alias layer (`hVYRA-OIL-500` -> `VYRA-OIL-500`) lives in `src/lib/catalog.ts`; carts, reviews, URLs and redirects use it.
+- D12 Product JSON-LD (priceValidUntil, shippingDetails, hasMerchantReturnPolicy, ProductGroup + AggregateOffer) is generated from `site.json.policy` and the catalog, not hard-coded.
+- D13 `/llms.txt` is generated (`src/lib/llms.ts`); legal location Mandamarri. `ai.txt` v1.1 static.
+- D14 Meta: browser Pixel + server relay `/api/capi` share `event_id`; Purchase id `pur_<orderId>` guarded in localStorage; `META_FASTRR_EVENTS=1` suppresses ours if Fastrr already fires them.
+- D15 Boundary documented in `docs/08_ARCH_BOUNDARY.md`.
+- Bug fixed: Hono catch-all `api.all('*')` was registered before `/capi`, so the relay returned 404. Catch-all now last.
+- Owner actions: set `META_CAPI_TOKEN` as a Pages secret; rotate the Clarity API token and revoke the GitHub PAT that were pasted in chat; answer Q0/Q2; confirm legal address and routine copy.

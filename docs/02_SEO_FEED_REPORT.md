@@ -33,3 +33,11 @@ Live product URLs use handles such as `/product/VYRA-OIL-200`; the storefront us
 - Concern, category and categories pages now emit BreadcrumbList + CollectionPage/ItemList and an explicit canonical path.
 - AggregateRating now follows live review counts when Supabase is configured; absent when a product has no reviews.
 - Timeline copy standardised to 12 weeks / 90 days in titles, descriptions and articles.
+
+## Update (round 6)
+- Canonicals: filtered `/shop?cat=x` canonicalises to `/category/x`. 301s: `/journal`->`/blogs`, `/product/hVYRA-OIL-500` and `/product/hair-oil-500ml`->`/product/VYRA-OIL-500`, `/signup`->`/` (query preserved for utm/fbclid).
+- Meta: PDP, blog and concern descriptions are sentence-clipped (`clip()` / `blogDesc()`), never cut mid-word.
+- Structured data: Organization/BlogPosting publisher logo `logo.webp`; absolute `Product.image`; Product/ProductGroup with offers (priceValidUntil, shippingDetails, hasMerchantReturnPolicy) from `site.json.policy`; FAQPage on `/faqs` and `/concern/*`; HowTo on `/routine`; BlogPosting with wordCount/articleSection.
+- AEO/GEO: generated `/llms.txt` with quick answers, `ai.txt` v1.1, concern page "Hair Fall" with FAQ, inline contextual links in articles, PDP links to `/routine` and related guides.
+- Headings: sr-only `<h2>` added on `/shop`, category, concern, `/blogs` so no level is skipped. Alt text added to blog thumbs, related cards, drawer/search images.
+- Verified locally with `APP_ENV=production`: robots, sitemap (no `hVYRA`), feed, canonicals. Preview stays noindex by design. Live-site legal-address cross-check: Unverified.

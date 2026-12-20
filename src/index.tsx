@@ -3,7 +3,7 @@ import { setRuntime, runtime, type Bindings } from './env'
 import { loadSocial } from './lib/social'
 import { loadRatings } from './lib/ratings'
 import { api } from './api'
-import llmsTxt from './data/llms.txt?raw'
+import { llmsTxt } from './lib/llms'
 import aiTxt from './data/ai.txt?raw'
 import { robotsTxt, sitemapXml, feedXml } from './seo'
 import { ReturnPage, OrderPlaced, PaymentFailed } from './pages/checkout'
@@ -106,7 +106,7 @@ app.get('/new-launches', (c) => c.redirect('/best-sellers?tab=new'))
 /* /testimonials is the canonical URL (the live site and its sitemap already use it, so rankings carry over); /reviews 301s to it. */
 app.get('/testimonials', (c) => c.html(<ReviewsPage tab={c.req.query('tab') === 'ba' ? 'ba' : c.req.query('tab') === 'reviews' ? 'reviews' : 'stories'} />))
 app.get('/reviews', (c) => { const q = new URL(c.req.url).search; return c.redirect('/testimonials' + q, 301) })
-app.get('/llms.txt', (c) => c.text(llmsTxt, 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600, s-maxage=86400' }))
+app.get('/llms.txt', (c) => c.text(llmsTxt(runtime().siteOrigin), 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600, s-maxage=86400' }))
 app.get('/ai.txt', (c) => c.text(aiTxt, 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600, s-maxage=86400' }))
 app.get('/track-order', (c) => c.html(<TrackOrder />))
 

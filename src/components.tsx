@@ -244,7 +244,7 @@ export const Layout = (p: LayoutProps) => {
           <link rel="icon" href="/static/img/brand/logo.webp" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=14" />
+          <link rel="stylesheet" href="/static/style.css?v=15" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
@@ -392,9 +392,9 @@ export const Layout = (p: LayoutProps) => {
           {rt.analytics && (rt.analytics.ga4 || rt.analytics.meta || rt.analytics.clarity) ? (
             <script id="vyra-analytics" type="application/json">{json(rt.analytics)}</script>
           ) : null}
-          <script src="/static/analytics.js?v=1" defer />
-          <script src="/static/app.js?v=16" defer />
-          <script src="/static/checkout.js?v=11" defer />
+          <script src="/static/analytics.js?v=2" defer />
+          <script src="/static/app.js?v=17" defer />
+          <script src="/static/checkout.js?v=12" defer />
         </body>
       </html>
     </>

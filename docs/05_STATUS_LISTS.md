@@ -7,9 +7,15 @@ Labels: CONFIRMED (verified by running it) / PARTIAL / UNVERIFIED / BROKEN / USE
 - Staging safety: preview is `noindex, nofollow` (meta + X-Robots-Tag), `robots.txt` = `Disallow: /`, sitemap/feed 404 unless `APP_ENV=production` on the production host.
 - Content/legal pages (Privacy, Terms, Shipping, Refund, FAQ, About, Contact, Journal + 9 articles) render in the new design; `/reviews` 301 -> `/testimonials`.
 - Order-placed / payment-failed / Fastrr-return pages render and handle states (browser QA, desktop + mobile, no overflow).
-- Product cards: variant line, rating (`4.8/5 · 25 reviews`, aria-label, link to PDP reviews), "No reviews yet" empty state, "47+ ordered this week".
+- Product cards (Round 6): minimal borderless card, at most one pill (BEST SELLER on top hero singles, XX% OFF on kits/bundles), eyebrow, title, price + MRP, compact variant select, Add to cart. No star line, no "ordered this week" on cards (PDP still shows it). Playwright 390x844: 21 cards on home, 0 with >1 pill, 0 with proof text.
 - PDP: BreadcrumbList + Product JSON-LD; AggregateRating only when reviews exist; weekly-orders box below gallery.
 - Cart: coupon field, human error messages (expired / used / min-order / not-applicable / invalid / network), discount + total in summary, trust signals, empty-cart suggestions. Tested with MOCKED backend responses that use the real response shape of `/api/coupon/validate`.
+
+- Round 6 QA (local, Playwright, Pixel 7 + desktop): All Products rail, slow auto-scrolling growth gallery (scrollLeft 15 -> 92 in 3.5 s), journal section, `/routine` in mobile category sheet, single sort chevron, uncropped blog hero, buy bar does not hide footer, Hair Fall concern page with FAQ, no page errors, also under an Instagram in-app UA and with blocked localStorage. Regression suites qa6/hdr/p4/p5/seo pass. Screenshots in `docs/qa/r6-*.png`.
+- SEO (local `APP_ENV=production`): canonical `/shop?cat=kits` -> `/category/kits`; sitemap has `VYRA-OIL-500` and no `hVYRA`; feed `g:id` = `VYRA-OIL-500`; robots/sitemap/feed/llms/ai all 200. 301s: `/journal`, `/product/hVYRA-OIL-500`, `/product/hair-oil-500ml`, `/signup` (query string kept).
+- Meta Pixel (forced on locally with a stubbed `fbq`): PageView, ViewContent, AddToCart, InitiateCheckout, Search carry `content_ids` (SKU), `content_type`, `contents`, `value`, `currency=INR`, `num_items`, unique `eventID`; each is mirrored to `/api/capi` with the same event id; no raw email in relay payloads.
+- `/api/capi`: 202 `capi_disabled` without token; 400 on bad JSON; with a fake token it reaches Meta and Meta rejects the token (proves wiring, not delivery); token never appears in logs. Route-order bug (catch-all swallowing `/capi`) found and fixed.
+- Architecture boundary (docs/08_ARCH_BOUNDARY.md): grep for service-role / WABA / cron triggers in `src`, `public`, `wrangler.jsonc` returns no hits.
 
 ## Partial
 - Weekly orders: UI + cached loader + SQL function written (`docs/sql/weekly_units_by_sku.sql`). Shows the 50+ floor everywhere today because the function is not yet installed in a Supabase project and `SUPABASE_URL` / `SUPABASE_ANON_KEY` are not set on Pages. Status whitelist in the SQL must be checked against real `orders.status` values.
@@ -23,9 +29,15 @@ Labels: CONFIRMED (verified by running it) / PARTIAL / UNVERIFIED / BROKEN / USE
 - Coupon behaviour against the live coupon table.
 - Merchant Center / Meta Catalog sync (backend side).
 
+## Unverified (Round 6)
+- CAPI delivery to Meta with a real token (needs `META_CAPI_TOKEN`; use `META_TEST_EVENT_CODE` first). Purchase event end-to-end (needs a real paid order; none placed).
+- Whether Shiprocket Fastrr already fires Meta InitiateCheckout/Purchase. If it does, set `META_FASTRR_EVENTS=1` to avoid double counting.
+- Legal address vs live site (live crawl failed): storefront uses Mandamarri (Mancherial Dist., Telangana 504231) from `site.json`; owner to confirm.
+- Rich Results Test / Search Console validation of Product, ProductGroup, FAQPage, HowTo (run after production deploy).
+- Real Instagram in-app browser on a phone (emulated UA and blocked storage show no errors; Clarity's ~31% mobile script errors not reproduced locally).
+
 ## Not done yet (storefront)
-- Meta Pixel, GA4, Microsoft Clarity loaders + events (env-driven). Prod reference files `src/utils/analytics.ts`, `metaCapi.ts`, `Components/Common/AnalyticsLoader.tsx` not yet ported.
-- `llms.txt` / `ai.txt` routes (live site serves both with 200).
+- Phase 3 items below that are still open. (Analytics loaders, llms.txt and ai.txt are now done.)
 - Phase 3 home/mobile polish: compress mobile hero, sticky search collapse, social proof higher, de-dupe product sections, "View full results" on desktop, 8-weeks badge, badge overlap, marquee speed, concern-card contrast, rail fade, bottom-nav priority, gallery swipe hint, PDP sticky-bar tuning, search empty/popular states, reviews filter.
 
 ## Broken

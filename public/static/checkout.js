@@ -222,13 +222,26 @@
         box.innerHTML = '<b>Your items</b>' +
           (items.length ? '<ul class="op-list">' + items.map(function (i) { return '<li>' + esc(i.quantity) + ' x ' + esc(i.title || i.name) + '</li>'; }).join('') + '</ul>' : '') +
           (o.total_amount != null ? '<p>Total paid: <b>' + esc(o.total_amount) + '</b></p>' : '');
-        /* GA4 purchase once per order (Meta Purchase is owned by Fastrr). Guarded against refresh double-counting. */
+        /* Purchase once per order (GA4 + Meta Pixel + Conversions API). Deterministic event_id = pur_<order> so the browser
+         * Pixel and the server relay de-duplicate; the guard is persistent so a refresh or a revisit never double counts. */
         try {
-          var pk = 'vyra_purchase_' + oid;
-          if (window.VyraTrack && window.VyraTrack.enabled && !sessionStorage.getItem(pk)) {
-            sessionStorage.setItem(pk, '1');
+          var pk = 'vyra_purchase_' + oid, seen = false;
+          try { seen = !!localStorage.getItem(pk); } catch (e) {}
+          if (window.VyraTrack && window.VyraTrack.enabled && !seen) {
+            try { localStorage.setItem(pk, '1'); } catch (e) {}
+            var skuById = {}; Object.keys(DATA.items || {}).forEach(function (k) { skuById[String(DATA.items[k].d)] = k; });
             var val = Number(o.total_amount) || 0;
-            window.VyraTrack.track('purchase', { ga: { transaction_id: String(oid), currency: 'INR', value: val, items: items.map(function (i) { return { item_id: String(i.product_id || i.id || i.sku || i.title || i.name), item_name: i.title || i.name, quantity: Number(i.quantity) || 1, price: Number(i.price) || undefined }; }) }, meta: {} });
+            var lines = items.map(function (i) {
+              var pid = String(i.product_id || i.id || '');
+              return { sku: skuById[pid] || pid || String(i.sku || i.title || i.name), name: i.title || i.name, qty: Number(i.quantity) || 1, price: Number(i.price) || 0 };
+            });
+            var qty = lines.reduce(function (a, l) { return a + l.qty; }, 0);
+            var meta = { currency: 'INR', value: val, content_type: 'product', num_items: qty, order_id: String(oid),
+              content_ids: lines.map(function (l) { return l.sku; }),
+              contents: lines.map(function (l) { return { id: l.sku, quantity: l.qty, item_price: l.price || undefined }; }) };
+            var ga = { transaction_id: String(oid), currency: 'INR', value: val, items: lines.map(function (l) { return { item_id: l.sku, item_name: l.name, quantity: l.qty, price: l.price || undefined }; }) };
+            /* the customer email in the confirmation link (guest orders) is sent only to be hashed server-side */
+            window.VyraTrack.track('purchase', { ga: ga, meta: meta, user: email ? { em: email } : undefined }, { id: 'pur_' + String(oid).replace(/[^A-Za-z0-9_-]/g, '') });
           }
         } catch (e) {}
       })
