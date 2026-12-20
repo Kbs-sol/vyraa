@@ -43,6 +43,7 @@ export const Shop = ({ sort, cat }: { sort: SortKey; cat?: string }) => {
         </header>
         <Chips live cur={cat} />
         <div class="toolbar"><span data-count>{shown} {shown === 1 ? 'product' : 'products'}</span><Sort cur={sort} /></div>
+        <h2 class="sr-only">Products</h2>
         <div class="grid-products" data-shop-grid>
           {sortFamilies(families, sort).map((f, i) => (<ProductCard f={f} eager={i < 4} hidden={!!cat && f.category !== cat} />))}
         </div>
@@ -65,6 +66,7 @@ export const CategoryPage = ({ c, sort }: { c: Category; sort: SortKey }) => {
         </header>
         <Chips cur={c.slug} />
         <div class="toolbar"><span>{list.length} {list.length === 1 ? 'product' : 'products'}</span><Sort cur={sort} /></div>
+        <h2 class="sr-only">{c.name} products</h2>
         <Grid list={sortFamilies(list, sort)} />
         <RitualBanner />
       </div>
@@ -118,14 +120,37 @@ export const ConcernsPage = () => (
   </Layout>
 )
 
+const CONCERN_FAQ: Record<string, [string, string][]> = {
+  'hair-fall': [
+    ['What helps reduce hair fall naturally?', 'A steady scalp routine does most of the work: warm herbal oil massaged into the scalp for 5 to 10 minutes, left on for 1 to 2 hours, then washed with a sulphate-free shampoo, two to three times a week. Vyra Herbal Hair Oil is slow-infused with nine botanicals including rosemary, bhringraj, amla, curry leaves and fenugreek.'],
+    ['How long does it take to see less hair fall?', 'Hair grows slowly, so give any routine 12 weeks (90 days) before judging it. Some customers notice less breakage on the comb earlier; results vary from person to person.'],
+    ['Is herbal hair oil safe for daily use?', 'Most people use it 2 to 3 times a week. If your scalp itches, reddens or flakes more, stop and check with a dermatologist. This is general hair-care guidance, not medical advice.'],
+    ['Which Vyra product should I start with for hair fall?', 'Start with the Herbal Hair Oil, or the Oil + Shampoo combo if you also need a gentle sulphate-free wash. The Healthy Hair Kit bundles the full weekly routine in one box.'],
+  ],
+  'hair-growth': [
+    ['How do I support hair growth with herbs?', 'Scalp circulation and consistency matter most. Massage warm herbal oil into the scalp, use a scalp massager, and follow one weekly routine for 12 weeks (90 days).'],
+    ['How fast does hair grow?', 'Hair grows about 1.25 cm a month on average. Visible thickness takes patience, which is why we recommend a 12-week routine.'],
+  ],
+  dandruff: [
+    ['Can herbal oil help with dandruff?', 'Neem and aloe vera are traditionally used for scalp comfort, and a clean, well-massaged scalp helps. If flaking is severe or persistent, check with a dermatologist.'],
+  ],
+  'dry-damage': [
+    ['How do I care for dry, damaged hair?', 'Oil before washing, wash with a mild sulphate-free shampoo, and detangle gently with a wide-tooth neem comb from the tips upward.'],
+  ],
+}
 export const ConcernPage = ({ c, sort }: { c: Concern; sort: SortKey }) => {
   const list = c.families.map((id) => families.find((f) => f.id === id)!).filter(Boolean)
+  const o = runtime().siteOrigin
+  const faq = CONCERN_FAQ[c.slug] || []
+  const faqLd = faq.length ? { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) } : null
+  const base = listLd(c.name, `/concern/${c.slug}`, [['Concerns', '/concerns'], [c.name, `/concern/${c.slug}`]], list)
+  const ld = faqLd ? [...(Array.isArray(base) ? base : [base]), faqLd] : base
   return (
-    <Layout title={`Herbal Care for ${c.name} | Vyra Herbals`} desc={`${c.intro} ${list.length} products. Free shipping across India.`} active="categories" canonicalPath={`/concern/${c.slug}`} ld={listLd(c.name, `/concern/${c.slug}`, [['Concerns', '/concerns'], [c.name, `/concern/${c.slug}`]], list)}>
+    <Layout title={`Herbal Care for ${c.name}: Oil, Shampoo & Routine | Vyra Herbals`} desc={`${c.intro} ${list.length} products. Free shipping across India.`} active="categories" canonicalPath={`/concern/${c.slug}`} ld={ld}>
       <div class="wrap">
         <header class="page-head">
           <Crumbs items={[{ href: '/', label: 'Home' }, { href: '/concerns', label: 'Concerns' }, { label: c.name }]} />
-          <h1 class="h2">{c.name}</h1>
+          <h1 class="h2">Herbal care for {c.name}</h1>
           <p class="section__sub">{c.intro}</p>
         </header>
         <div class="tip"><b>How to use</b><span>{c.tip}</span></div>
@@ -133,7 +158,17 @@ export const ConcernPage = ({ c, sort }: { c: Concern; sort: SortKey }) => {
           {concerns.map((x) => (<a class={`chip-btn${x.slug === c.slug ? ' is-on' : ''}`} href={`/concern/${x.slug}`}>{x.name}</a>))}
         </div>
         <div class="toolbar"><span>{list.length} products</span><Sort cur={sort} /></div>
+        <h2 class="sr-only">Products for {c.name.toLowerCase()}</h2>
         <Grid list={sortFamilies(list, sort)} />
+        {faq.length > 0 && (
+          <section class="section section--tight concern-faq" aria-labelledby="cfaq-title">
+            <h2 class="h2" id="cfaq-title">{c.name}: common questions</h2>
+            <div class="acc">
+              {faq.map(([q, a], i) => (<details open={i === 0}><summary>{q}<Icon n="chev" /></summary><div class="acc__body"><p>{a}</p></div></details>))}
+            </div>
+            <p class="pdp__desc" style="margin-top:14px">Follow the <a href="/routine" style="text-decoration:underline">12-week routine</a> or read our <a href="/blogs" style="text-decoration:underline">hair-care guides</a>, such as <a href="/blogs/hair-oiling-how-when-how-often" style="text-decoration:underline">how, when and how often to oil your hair</a>.</p>
+          </section>
+        )}
       </div>
     </Layout>
   )

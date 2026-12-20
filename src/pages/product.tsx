@@ -2,11 +2,12 @@ import { raw } from 'hono/html'
 import ingredientsJson from '../data/ingredients.json'
 import { runtime } from '../env'
 import { Layout, Icon, ProductCard, Crumbs, Stars, Weekly } from '../components'
-import { KitRoutine } from './content'
+import { KitRoutine, relatedGuides } from './content'
+import { productLd, clip } from '../lib/schema'
 import { KIT_FAMILIES } from '../data/routine'
 import {
   type Family, type Variant, categoryBySlug, inr, off, variantLabel, includesOf, noteLines, reviewsForFamily, families,
-  isComboFamily, optionText, selectLabel, eyebrowOf, categories, concerns,
+  isComboFamily, optionText, selectLabel, eyebrowOf, categories, concerns, site,
 } from '../lib/catalog'
 
 type Ing = { n: string; d: string; i: string }
@@ -65,16 +66,12 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
   const site0 = runtime().siteOrigin
   const crumbItems = [{ n: 'Home', u: site0 + '/' }, { n: 'Shop', u: site0 + '/shop' }, ...(cat ? [{ n: cat.name, u: `${site0}/category/${cat.slug}` }] : []), { n: f.title, u: `${site0}/product/${p.slug}` }]
   const flat = p.desc.replace(/\s+/g, ' ').trim()
+  const benefitLine = p.benefits.slice(0, 3).map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(', ')
   const lead = `${p.name}: \u20B9${p.price}${p.mrp && p.mrp > p.price ? ` (MRP \u20B9${p.mrp})` : ''}. `
-  const seoDesc = (lead + flat).slice(0, 158).replace(/\s+\S*$/, '').replace(/[,;:\u2013-]\s*$/, '') + '\u2026'
+  /* meta description: price lead + a clean, complete sentence about benefits; never cut mid-word */
+  const seoDesc = clip(lead + (benefitLine ? benefitLine + '. ' : '') + 'Handmade herbal care, free shipping across India.', 158)
   const ld = [
-    {
-      '@context': 'https://schema.org', '@type': 'Product', name: p.name, url: `${site0}/product/${p.slug}`, image: p.images, description: flat, sku: p.sku, mpn: p.sku, category: cat?.name,
-      brand: { '@type': 'Brand', name: 'Vyra Herbals' },
-      offers: { '@type': 'Offer', url: `${site0}/product/${p.slug}`, priceCurrency: 'INR', price: p.price, availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', seller: { '@type': 'Organization', name: 'Vyra Herbals' } },
-      /* AggregateRating only when real, verified reviews exist */
-      ...(f.reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: f.rating, bestRating: 5, worstRating: 1, reviewCount: f.reviewCount } } : {}),
-    },
+    productLd(site0, f, v, { category: cat?.name, description: flat, rating: { value: f.rating, count: f.reviewCount } }),
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbItems.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.n, item: c.u })) },
   ]
   return (
@@ -219,6 +216,20 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
             </div>
           </section>
         )}
+
+        {(() => {
+          const guides = relatedGuides(f.id)
+          return (
+            <section class="section section--tight pdp-guides" aria-labelledby="guides-title">
+              <h2 class="h2" id="guides-title" style="margin-bottom:12px">Use it well</h2>
+              <ul class="guide-links">
+                <li><a href="/routine">The 12-week routine: weekly mask, oil and shampoo for 90 days</a></li>
+                {guides.map((g) => (<li><a href={`/blogs/${g.slug}`}>{g.title}</a></li>))}
+                {concernsFor.slice(0, 2).map((c) => (<li><a href={`/concern/${c.slug}`}>Herbal care for {c.name.toLowerCase()}</a></li>))}
+              </ul>
+            </section>
+          )
+        })()}
 
         <section class="section section--tight" aria-label="Alongside it">
           <h2 class="h2" style="margin-bottom:16px">Alongside it</h2>

@@ -4,6 +4,7 @@ import { site, bestSellers, productBySlug, inr } from '../lib/catalog'
 import { runtime } from '../env'
 import blogsJson from '../data/blogs.json'
 import { KIT_ROUTINE, WEEKS } from '../data/routine'
+import { clip } from '../lib/schema'
 
 /* ------------------------------------------------------------------ shared */
 export type Blog = {
@@ -14,6 +15,55 @@ export const blogs = blogsJson as Blog[]
 /** Articles shown in the journal (the account-deletion help article stays reachable but is not a journal post). */
 export const journal = blogs.filter((b) => !b.support)
 export const blogBySlug = (s: string) => blogs.find((b) => b.slug === s)
+
+/** Excerpts scraped from the CMS can end mid-word. Use a clean, complete, citable description everywhere. */
+export const blogDesc = (b: Blog, max = 158) => {
+  const first = b.html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim()
+  const ex = (b.excerpt || '').replace(/\s+/g, ' ').trim()
+  const complete = /[.!?\u2026]$/.test(ex) && ex.length >= 60
+  return clip(complete ? ex : first, max)
+}
+/** Contextual internal links injected into article bodies (first occurrence only, never inside an existing link/heading). */
+const INLINE_LINKS: [RegExp, string][] = [
+  [/\b(herbal hair oil|natural or herbal hair oil)\b/i, '/product/VYRA-OIL-100'],
+  [/\b(scalp massager|silicone scalp massager)\b/i, '/product/MASSAGER'],
+  [/\b(hair fall|hair loss|thinning)\b/i, '/concern/hair-fall'],
+  [/\b(12 weeks|consistent(?:ly)? (?:care|routine|use))\b/i, '/routine'],
+]
+export const linkify = (html: string): string => {
+  /* split into tags and text; only touch text nodes that sit outside <a>, <h1-6>, <strong> */
+  const parts = html.split(/(<[^>]+>)/g)
+  const used = new Set<number>()
+  let depthBlock = 0
+  for (let i = 0; i < parts.length; i++) {
+    const t = parts[i]
+    if (t.startsWith('<')) {
+      if (/^<(a|h[1-6]|strong|em|blockquote)\b/i.test(t)) depthBlock++
+      else if (/^<\/(a|h[1-6]|strong|em|blockquote)>/i.test(t)) depthBlock = Math.max(0, depthBlock - 1)
+      continue
+    }
+    if (depthBlock || !t.trim()) continue
+    INLINE_LINKS.forEach(([re, href], k) => {
+      if (used.has(k) || html.includes(`href="${href}"`)) return
+      const m = parts[i].match(re)
+      if (m && m.index !== undefined) { parts[i] = parts[i].slice(0, m.index) + `<a href="${href}">${m[0]}</a>` + parts[i].slice(m.index + m[0].length); used.add(k) }
+    })
+  }
+  return parts.join('')
+}
+/** Guides most relevant to a product family (for PDP "Read before you buy" links). */
+export const relatedGuides = (familyId: string): Blog[] => {
+  const want: Record<string, string[]> = {
+    'hair-oil': ['hair-oiling-how-when-how-often', 'slow-infused-herbal-hair-oil-severe-hair-fall-guide', 'rosemary-leaves-for-hair-growth-a-powerful-herb-for-scalp-hair-health'],
+    shampoo: ['vyra-herbal-shampoo-a-gentle-cleanser-for-all-hair-types', 'hair-oiling-how-when-how-often'],
+    'scalp-massager': ['scalp-massager-with-silicone-bristles-gentle-care-for-a-healthier-scalp', 'hair-oiling-how-when-how-often'],
+    'neem-combs': ['neem-combs-a-natural-way-to-care-for-your-hair-and-scalp'],
+    rosemary: ['rosemary-leaves-for-hair-growth-a-powerful-herb-for-scalp-hair-health'],
+    'mask-powder': ['herbal-hair-mask-powder-the-best-natural-solution-for-hair-fall-hair-growth'],
+  }
+  const slugs = want[familyId] || ['hair-oiling-how-when-how-often', 'slow-infused-herbal-hair-oil-severe-hair-fall-guide']
+  return slugs.map((x) => journal.find((b) => b.slug === x)).filter(Boolean) as Blog[]
+}
 
 export const LEGAL_UPDATED = '15 December 2026'
 const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })
@@ -293,12 +343,12 @@ export const Contact = () => {
 const BlogCard = ({ b, eager }: { b: Blog; eager?: boolean }) => (
   <article class="blog-card">
     <a class="blog-card__img" href={`/blogs/${b.slug}`} aria-label={b.title}>
-      <img src={b.imageSmall || b.image} alt="" width="640" height="400" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      <img src={b.imageSmall || b.image} alt={`${b.title}: ${b.category} guide from Vyra Herbals`} width="640" height="400" loading={eager ? 'eager' : 'lazy'} decoding="async" />
     </a>
     <div class="blog-card__body">
       <div class="blog-card__meta"><span>{b.category}</span><span>{b.minutes} min read</span></div>
       <h3><a href={`/blogs/${b.slug}`}>{b.title}</a></h3>
-      <p>{b.excerpt}</p>
+      <p>{blogDesc(b, 170)}</p>
       <a class="link-more" href={`/blogs/${b.slug}`}>Read article <Icon n="arrow" /></a>
     </div>
   </article>
@@ -315,6 +365,7 @@ export const BlogList = () => {
           <h1 class="h2">The Vyra journal</h1>
           <p class="section__sub">Herbal hair care guides, routines and ingredient deep-dives.</p>
         </header>
+        <h2 class="sr-only">Latest articles</h2>
         <div class="blog-grid">{journal.map((b, i) => (<BlogCard b={b} eager={i < 2} />))}</div>
       </div>
     </Layout>
@@ -328,21 +379,23 @@ export const BlogPost = ({ b }: { b: Blog }) => {
   const ld = [
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: o + '/' }, { '@type': 'ListItem', position: 2, name: 'Journal', item: o + '/blogs' }, { '@type': 'ListItem', position: 3, name: b.title, item: url }] },
-    { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: b.title, description: b.excerpt, image: img ? [img] : undefined, datePublished: b.date, dateModified: b.date, mainEntityOfPage: url,
-      author: { '@type': 'Person', name: b.author }, publisher: { '@type': 'Organization', name: 'Vyra Herbals', logo: { '@type': 'ImageObject', url: o + '/static/img/brand/logo.png' } } },
+    { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: b.title.slice(0, 110), description: blogDesc(b, 200), image: img ? [img] : undefined, datePublished: b.date, dateModified: b.date, mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+      articleSection: b.category, inLanguage: 'en-IN', wordCount: b.html.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length,
+      about: [{ '@type': 'Thing', name: 'Hair care' }, { '@type': 'Thing', name: b.category }], isPartOf: { '@type': 'Blog', name: 'Vyra Herbals Journal', url: o + '/blogs' },
+      author: { '@type': 'Person', name: b.author.replace(/\s*\(.*\)$/, ''), ...(b.author.startsWith('Sahera') ? { jobTitle: 'Founder, Vyra Herbals', url: o + '/about' } : {}) }, publisher: { '@type': 'Organization', name: 'Vyra Herbals', url: o + '/', logo: { '@type': 'ImageObject', url: o + '/static/img/brand/logo.webp' } } },
   ]
   const more = journal.filter((x) => x.slug !== b.slug).slice(0, 3)
   const picks = bestSellers().slice(0, 4)
   return (
-    <Layout title={`${b.title} | Vyra Herbals`} desc={b.excerpt.slice(0, 200)} active="blog" canonicalPath={`/blogs/${b.slug}`} image={b.image || undefined} ogType="article" ld={ld}>
+    <Layout title={`${b.title} | Vyra Herbals`} desc={blogDesc(b)} active="blog" canonicalPath={`/blogs/${b.slug}`} image={b.image || undefined} ogType="article" ld={ld}>
       <div class="wrap article-wrap">
         <header class="page-head">
           <Crumbs items={[{ href: '/', label: 'Home' }, { href: '/blogs', label: 'Journal' }, { label: b.title }]} />
           <h1 class="h2 article__title">{b.title}</h1>
           <p class="doc__meta">By {b.author} &middot; <time datetime={b.date.slice(0, 10)}>{fmt(b.date)}</time> &middot; {b.minutes} min read</p>
         </header>
-        {b.image && <img class="article__hero" src={b.image} alt={b.title} width="1200" height="675" fetchpriority="high" />}
-        <article class="prose article">{raw(b.html)}</article>
+        {b.image && <img class="article__hero" src={b.image} alt={`${b.title} - illustration`} width="1200" height="675" fetchpriority="high" />}
+        <article class="prose article">{raw(b.support ? b.html : linkify(b.html))}</article>
         {b.support ? null : (
           <section class="article__shop" aria-label="Shop the range">
             <SectionHead eyebrow="From the article" title="Try the herbal range" more={{ href: '/shop', label: 'Shop all' }} />

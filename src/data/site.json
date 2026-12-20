@@ -5,8 +5,32 @@
   "youtube": "https://www.youtube.com/@vyraherbals",
   "email": "support@vyraherbals.com",
   "phone": "+91 9866082590",
-  "address": ["32-75, CSP Road, Mandamarri,", "Mancherial (Dist.), Telangana - 504231, India"],
+  "address": [
+    "32-75, CSP Road, Mandamarri,",
+    "Mancherial (Dist.), Telangana - 504231, India"
+  ],
   "makingVideo": "",
   "makingVideoPoster": "",
-  "testimonialShots": []
+  "testimonialShots": [],
+  "policy": {
+    "shipping": {
+      "free": true,
+      "handlingDaysMin": 1,
+      "handlingDaysMax": 2,
+      "transitDaysMin": 7,
+      "transitDaysMax": 12,
+      "country": "IN",
+      "note": "Free shipping across India. Most orders arrive in 7 to 12 working days."
+    },
+    "returns": {
+      "days": 2,
+      "method": "https://schema.org/ReturnByMail",
+      "fees": "https://schema.org/FreeReturn",
+      "category": "https://schema.org/MerchantReturnFiniteReturnWindow",
+      "note": "Damaged, defective or wrong items: report within 48 hours of delivery for a free replacement or refund. No change-of-mind returns."
+    },
+    "priceValidDays": 90,
+    "hours": "10am-7pm IST, Monday to Saturday",
+    "regionLabel": "Mandamarri, Mancherial district, Telangana, India"
+  }
 }
