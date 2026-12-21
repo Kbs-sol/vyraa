@@ -88,6 +88,8 @@ api.post('/cart/validate', async (c) => {
 /* ------------------------------------------------------------------ */
 const CAPI_EVENTS = new Set(['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Search', 'Purchase', 'Lead'])
 const GRAPH = 'https://graph.facebook.com/v21.0'
+/* local testing only: a mock Graph endpoint is honoured ONLY when ANALYTICS_FORCE=1 (never on the production host) */
+const graphBase = (env?: Bindings) => (env?.ANALYTICS_FORCE === '1' && env?.META_GRAPH_BASE && /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(env.META_GRAPH_BASE) ? env.META_GRAPH_BASE.replace(/\/$/, '') : GRAPH)
 const sha256 = async (v: string) => {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -149,7 +151,7 @@ api.post('/capi', async (c) => {
   const send = async () => {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000)
     try {
-      const r = await fetch(`${GRAPH}/${pixel}/events?access_token=${encodeURIComponent(token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, signal: ctl.signal })
+      const r = await fetch(`${graphBase(c.env)}/${pixel}/events?access_token=${encodeURIComponent(token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, signal: ctl.signal })
       return { status: r.status, body: test ? await r.text() : undefined }
     } catch { return { status: 0, body: undefined } } finally { clearTimeout(t) }
   }

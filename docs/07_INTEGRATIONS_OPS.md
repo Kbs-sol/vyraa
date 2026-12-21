@@ -128,7 +128,14 @@ message goes out twice.
 - `stock_movements` totals versus `stock_quantity`.
 
 
-## 7. Meta Conversions API (storefront relay)
-- Pages secret `META_CAPI_TOKEN`; optional vars `META_TEST_EVENT_CODE`, `META_FASTRR_EVENTS`. Pixel id `META_PIXEL_ID` (2570242623347832).
-- Go-live: set token -> set test code -> browse staging with `ANALYTICS_FORCE=1` -> check Events Manager > Test events shows browser and server events deduplicated -> remove test code and `ANALYTICS_FORCE`.
-- If Fastrr already sends InitiateCheckout/Purchase to this Pixel, set `META_FASTRR_EVENTS=1`.
+## 7. Meta Conversions API (storefront relay) and the Fastrr policy
+- Pages secret `META_CAPI_TOKEN` (never in the repo/client); optional vars `META_TEST_EVENT_CODE`, `META_FASTRR_EVENTS`, `META_FASTRR_PURCHASE`. Pixel id `META_PIXEL_ID` (2570242623347832). `META_GRAPH_BASE` is for local mock testing only and is ignored unless `ANALYTICS_FORCE=1`.
+- **Who sends what to Meta**
+
+  | Event | Sender | Notes |
+  |---|---|---|
+  | PageView, ViewContent, AddToCart, Search | Storefront (browser + CAPI, same `event_id`) | Fastrr cannot see these |
+  | InitiateCheckout | **Fastrr** (inside its checkout panel) | Ours suppressed by default (`META_FASTRR_EVENTS` unset/1). GA4 `begin_checkout` still sent |
+  | Purchase | Storefront (`pur_<orderId>`, browser + CAPI, once per order) | Set `META_FASTRR_PURCHASE=1` only if Fastrr also sends Purchase |
+- **Local test (done, Round 7)**: mock Graph server + wrangler with `ANALYTICS_FORCE=1`, fake token, `META_TEST_EVENT_CODE=TEST123`. Verified: browser `eventID` == server `event_id` for PageView/ViewContent/AddToCart; `test_event_code` on every call; payload hashed (em/ph/external_id/country SHA-256), IP + UA added server-side; token absent from page HTML, JS, relay responses and logs; policy matrix (default / `FASTRR_PURCHASE=1` / `FASTRR_EVENTS=0`) behaves as above. Not verified: real delivery to Meta (needs the real token).
+- **Go-live steps (owner)**: 1) Pages > Settings > Variables and Secrets: add secret `META_CAPI_TOKEN` (Events Manager > Data sources > Pixel > Settings > Conversions API > Generate access token), variable `META_TEST_EVENT_CODE` (Events Manager > Test events). 2) On the preview add `ANALYTICS_FORCE=1`, browse, add to cart, open Events Manager > Test events: each event should show Browser + Server with "Deduplicated". 3) Run one Fastrr test checkout: confirm one InitiateCheckout (Fastrr) and check whether Fastrr also sends Purchase; if yes set `META_FASTRR_PURCHASE=1`. 4) Remove `META_TEST_EVENT_CODE` and `ANALYTICS_FORCE` (production host needs neither).

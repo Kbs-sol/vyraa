@@ -176,19 +176,6 @@ export const Home = () => {
         </div>
       </section>
 
-      {/* 5b. all products */}
-      <section class="section section--tight" aria-labelledby="all-title">
-        <div class="wrap">
-          <SectionHead id="all-title" eyebrow="The full range" title="All Products" more={{ href: '/shop', label: 'View all' }} />
-          <div class="rail-wrap" data-rail-wrap>
-            <button type="button" class="rail-arrow rail-arrow--prev" data-rail-prev aria-label="Previous products"><Icon n="arrow" /></button>
-            <div class="rail">{families.map((f) => (<ProductCard f={f} />))}</div>
-            <button type="button" class="rail-arrow rail-arrow--next" data-rail-next aria-label="Next products"><Icon n="arrow" /></button>
-          </div>
-          <div class="center-cta"><a class="btn btn--outline" href="/shop">Browse all {families.length} products</a></div>
-        </div>
-      </section>
-
       {/* 6. customer transformation gallery (community proof) */}
       <section class="section ba" aria-labelledby="ba-title">
         <div class="wrap">
@@ -202,6 +189,19 @@ export const Home = () => {
           </div>
           <div class="dots" data-dots="ba-rail" aria-hidden="true" />
           <p class="ba__note"><Icon n="arrow" /> Slides automatically. Touch to pause, tap a photo to enlarge.</p>
+        </div>
+      </section>
+
+      {/* 5b. all products */}
+      <section class="section section--tight" aria-labelledby="all-title">
+        <div class="wrap">
+          <SectionHead id="all-title" eyebrow="The full range" title="All Products" more={{ href: '/shop', label: 'View all' }} />
+          <div class="rail-wrap" data-rail-wrap>
+            <button type="button" class="rail-arrow rail-arrow--prev" data-rail-prev aria-label="Previous products"><Icon n="arrow" /></button>
+            <div class="rail">{families.map((f) => (<ProductCard f={f} />))}</div>
+            <button type="button" class="rail-arrow rail-arrow--next" data-rail-next aria-label="Next products"><Icon n="arrow" /></button>
+          </div>
+          <div class="center-cta"><a class="btn btn--outline" href="/shop">Browse all {families.length} products</a></div>
         </div>
       </section>
 
@@ -258,26 +258,6 @@ export const Home = () => {
         </div>
       </section>
 
-      <section class="section founder" aria-labelledby="founder-title">
-        <div class="wrap founder__grid">
-          <div class="founder__photo"><img src="/static/img/brand/founder.webp" alt="Sahera Banu, founder of Vyra Herbals" width="420" height="460" loading="lazy" /></div>
-          <div style="display:grid;gap:16px">
-            <div class="eyebrow">Meet our founder</div>
-            <blockquote class="founder__quote" style="margin:0">{'\u201C'}I decided to take matters into my own hands and started <em>experimenting with natural ingredients</em> at home.{'\u201D'}</blockquote>
-            <p>Sahera Banu began by blending hair care in her own kitchen in Telangana and sharing it with friends. Those early bottles grew into Vyra Herbals, now trusted by more than 3000 happy customers.</p>
-            <div class="founder__sig"><b>Sahera Banu</b><span>Founder, Vyra Herbals</span></div>
-            <div class="eyebrow" style="margin-top:6px">Our journey</div>
-            <ul class="journey">
-              <li><b>The kitchen</b><span>First herbal blends made at home.</span></li>
-              <li><b>Shared with friends</b><span>Word of mouth turns into repeat orders.</span></li>
-              <li><b>Vyra Herbals</b><span>A small workshop in Telangana, India.</span></li>
-              <li><b>Certified</b><span>ISO 9001:2015 and GMP certification.</span></li>
-              <li><b>Across India</b><span>Free shipping, plus Amazon, Flipkart and Meesho.</span></li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
       {/* 11. customer testimonials */}
       <section class="section" aria-labelledby="testi-title">
         <div class="wrap">
@@ -295,6 +275,26 @@ export const Home = () => {
                 <footer><span class="tcard__av">{t.name.charAt(0)}</span><span>{t.name}<small>Verified customer</small></span></footer>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="section founder" aria-labelledby="founder-title">
+        <div class="wrap founder__grid">
+          <div class="founder__photo"><img src="/static/img/brand/founder.webp" alt="Sahera Banu, founder of Vyra Herbals" width="420" height="460" loading="lazy" /></div>
+          <div style="display:grid;gap:16px">
+            <div class="eyebrow">Meet our founder</div>
+            <blockquote class="founder__quote" style="margin:0">{'\u201C'}I decided to take matters into my own hands and started <em>experimenting with natural ingredients</em> at home.{'\u201D'}</blockquote>
+            <p>Sahera Banu began by blending hair care in her own kitchen in Telangana and sharing it with friends. Those early bottles grew into Vyra Herbals, now trusted by more than 3000 happy customers.</p>
+            <div class="founder__sig"><b>Sahera Banu</b><span>Founder, Vyra Herbals</span></div>
+            <div class="eyebrow" style="margin-top:6px">Our journey</div>
+            <ul class="journey">
+              <li><b>The kitchen</b><span>First herbal blends made at home.</span></li>
+              <li><b>Shared with friends</b><span>Word of mouth turns into repeat orders.</span></li>
+              <li><b>Vyra Herbals</b><span>A small workshop in Telangana, India.</span></li>
+              <li><b>Certified</b><span>ISO 9001:2015 and GMP certification.</span></li>
+              <li><b>Across India</b><span>Free shipping, plus Amazon, Flipkart and Meesho.</span></li>
+            </ul>
           </div>
         </div>
       </section>

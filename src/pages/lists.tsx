@@ -1,7 +1,7 @@
 import { runtime } from '../env'
 import { Layout, Icon, ProductCard, Crumbs, SectionHead, Marquee, RitualBanner, countIn } from '../components'
 import {
-  categories, concerns, families, ratingTotals, bestSellers, newLaunches, sortFamilies, searchFamilies, beforeAfter, testimonials, reviews, site, familyOfSlug,
+  categories, concerns, families, ratingTotals, bestSellers, newLaunches, sortFamilies, searchFamilies, searchConcerns, searchCategories, beforeAfter, testimonials, reviews, site, familyOfSlug,
   type Family, type SortKey, type Category, type Concern, inr, productsIn,
 } from '../lib/catalog'
 
@@ -180,6 +180,16 @@ export const Search = ({ q }: { q: string }) => {
     <Layout title={`Search${q ? `: ${q}` : ''} | Vyra Herbals`} desc="Search Vyra Herbals herbal hair oil, shampoo, kits and tools." active="shop" q={q} noindex>
       <div class="wrap">
         <header class="page-head"><h1 class="h2">{q ? `Results for \u201C${q}\u201D` : 'Search'}</h1><p class="section__sub">{q ? `${list.length} ${list.length === 1 ? 'product' : 'products'} found` : 'Type a product, ingredient or concern above.'}</p></header>
+        {q && (() => {
+          const rc = searchConcerns(q), rk = searchCategories(q)
+          return (rc.length || rk.length) ? (
+            <nav class="search-related" aria-label="Related concerns and categories">
+              <span>Related:</span>
+              {rc.map((c) => (<a class="chip-btn" href={`/concern/${c.slug}`}>{c.name} care</a>))}
+              {rk.map((c) => (<a class="chip-btn" href={`/category/${c.slug}`}>{c.name}</a>))}
+            </nav>
+          ) : null
+        })()}
         {q && <Grid list={list} />}
         {(!q || !list.length) && (
           <>

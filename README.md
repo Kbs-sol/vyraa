@@ -27,7 +27,7 @@ ad / Google  ->  browse 29 SKUs  ->  pick a variant, add to cart
 WhatsApp ordering is the fallback when checkout cannot start, so a buyer is
 never stranded.
 
-## Where the system stands (verified 2026-12-19)
+## Where the system stands (verified 2026-12-21)
 
 | Piece | Status |
 |---|---|
@@ -99,10 +99,12 @@ table and for which ones are secrets.
 
 Public: `APP_ENV`, `SITE_ORIGIN`, `BACKEND_ORIGIN`, `SUPABASE_URL`,
 `SUPABASE_ANON_KEY`, `SOCIAL_PROOF_LIVE`, `GA4_ID`, `META_PIXEL_ID`,
-`CLARITY_ID`, `ANALYTICS_FORCE`, `SHIPROCKET_CHECKOUT_API_BASE`,
+`CLARITY_ID`, `ANALYTICS_FORCE`, `META_TEST_EVENT_CODE`, `META_FASTRR_EVENTS`,
+`META_FASTRR_PURCHASE`, `SHIPROCKET_CHECKOUT_API_BASE`,
 `SHIPROCKET_CHECKOUT_ENABLED`.
 
-Secrets (Pages -> Settings -> Secrets): `SUPABASE_SERVICE_ROLE_KEY`,
+Secrets (Pages -> Settings -> Secrets): `META_CAPI_TOKEN` (Meta Conversions API relay;
+see `docs/07_INTEGRATIONS_OPS.md` section 7 for the Fastrr / dedup policy), `SUPABASE_SERVICE_ROLE_KEY`,
 `SHIPROCKET_CHECKOUT_API_KEY`, `SHIPROCKET_CHECKOUT_API_SECRET`,
 `SHIPROCKET_WEBHOOK_TOKEN`.
 

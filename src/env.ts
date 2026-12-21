@@ -24,6 +24,8 @@ export type Bindings = {
   META_TEST_EVENT_CODE?: string
   /** set to 1 if Shiprocket Fastrr already fires Meta InitiateCheckout/Purchase itself (avoids double counting) */
   META_FASTRR_EVENTS?: string
+  META_FASTRR_PURCHASE?: string
+  META_GRAPH_BASE?: string
 }
 
 export type RuntimeCfg = {
@@ -34,7 +36,7 @@ export type RuntimeCfg = {
   host: string
   path: string
   indexable: boolean
-  analytics: { ga4: string; meta: string; clarity: string; capi: boolean; fastrr: boolean } | null
+  analytics: { ga4: string; meta: string; clarity: string; capi: boolean; fastrr: boolean; fastrrPurchase: boolean } | null
 }
 
 const DEFAULT_SITE = 'https://www.vyraherbals.com'
@@ -63,7 +65,7 @@ function build(b: Bindings | undefined, url: URL): RuntimeCfg {
     // Vendors load only on the real production host (or when explicitly forced), so staging never pollutes real data.
     analytics:
       (env === 'production' && hostOk) || b?.ANALYTICS_FORCE === '1'
-        ? { ga4: idOf(b?.GA4_ID, /^G-[A-Z0-9]{4,}$/), meta: idOf(b?.META_PIXEL_ID, /^\d{6,20}$/), clarity: idOf(b?.CLARITY_ID, /^[a-z0-9]{6,16}$/i), capi: !!(b?.META_CAPI_TOKEN && idOf(b?.META_PIXEL_ID, /^\d{6,20}$/)), fastrr: b?.META_FASTRR_EVENTS === '1' }
+        ? { ga4: idOf(b?.GA4_ID, /^G-[A-Z0-9]{4,}$/), meta: idOf(b?.META_PIXEL_ID, /^\d{6,20}$/), clarity: idOf(b?.CLARITY_ID, /^[a-z0-9]{6,16}$/i), capi: !!(b?.META_CAPI_TOKEN && idOf(b?.META_PIXEL_ID, /^\d{6,20}$/)), fastrr: b?.META_FASTRR_EVENTS !== '0', fastrrPurchase: b?.META_FASTRR_PURCHASE === '1' }
         : null,
   }
 }

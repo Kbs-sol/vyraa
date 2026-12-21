@@ -117,17 +117,17 @@
     var cbox = coupon
       ? '<div class="coupon coupon--on"><span><b>' + esc(coupon.code) + '</b> applied</span><button type="button" class="linkbtn" data-coupon-remove>Remove</button></div>'
       : '<form class="coupon" data-coupon-form novalidate><label class="sr-only" for="coupon-input">Coupon code</label><input id="coupon-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Coupon code" maxlength="40"' + (cbusy ? ' disabled' : '') + '><button type="submit" class="btn btn--sm btn--outline" style="margin:0"' + (cbusy ? ' disabled' : '') + '>' + (cbusy ? 'Checking...' : 'Apply') + '</button></form>';
-    foot.innerHTML = '<div class="freebar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>Free shipping unlocked on this order</div>' +
+    var saveAll = savings + disc;
+    /* scrollable extras live under the items so the footer stays tiny */
+    body.insertAdjacentHTML('beforeend',
+      '<div class="cextras"><div class="freebar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/></svg>Free shipping &middot; COD available</div>' +
       cbox + '<p class="coupon__msg' + (cmsg ? ' is-' + cmsg.t : '') + '" role="status" aria-live="polite">' + (cmsg ? esc(cmsg.m) : '') + '</p>' +
-      (savings ? '<div class="drawer__row"><span>You save</span><span style="color:var(--leaf);font-weight:700">' + inr(savings) + '</span></div>' : '') +
-      '<div class="drawer__row"><span>Subtotal</span><span>' + inr(t) + '</span></div>' +
-      (disc ? '<div class="drawer__row"><span>Coupon (' + esc(coupon.code) + ')</span><span style="color:var(--leaf);font-weight:700">&minus;' + inr(disc) + '</span></div>' : '') +
-      '<div class="drawer__row"><span>Shipping</span><span style="color:var(--leaf);font-weight:600">Free</span></div>' +
-      '<div class="drawer__row drawer__row--total"><span>Total</span><b>' + inr(pay) + '</b></div>' +
-      '<button type="button" class="btn btn--block" data-checkout>Checkout securely</button>' +
-      '<ul class="trust"><li>Secure payments</li><li>Free shipping</li><li>COD available</li><li>Easy replacement</li></ul>' +
       '<p class="drawer__note">UPI, cards, wallets and Cash on Delivery. Final price is confirmed at secure checkout.</p>' +
-      '<button type="button" class="linkbtn drawer__wa" data-wa-order>Prefer to order on WhatsApp?</button>';
+      '<button type="button" class="linkbtn drawer__wa" data-wa-order>Prefer to order on WhatsApp?</button></div>');
+    foot.innerHTML =
+      '<div class="foot__sums"><div class="drawer__row"><span>Subtotal</span><b>' + inr(pay) + '</b></div>' +
+      (saveAll ? '<div class="drawer__row foot__save"><span>You save</span><span>' + inr(saveAll) + '</span></div>' : '') + '</div>' +
+      '<button type="button" class="btn btn--block" data-checkout>Checkout securely</button>';
   }
   function waOrder() {
     if (!cart.length) return;
@@ -160,7 +160,7 @@
     closeAll(true); el.classList.add('is-open'); overlay && overlay.classList.add('is-open'); document.body.classList.add('is-locked');
   }
   function closeAll(keep) {
-    $$('.drawer.is-open,.sheet.is-open').forEach(function (e) { e.classList.remove('is-open'); });
+    $$('.drawer.is-open,.sheet.is-open').forEach(function (e) { e.classList.remove('is-open'); e.style.transform = ''; });
     overlay && overlay.classList.remove('is-open');
     if (!keep) document.body.classList.remove('is-locked');
   }
@@ -212,6 +212,19 @@
     });
   }
 
+  /* ------------------------------------------------------------ sheet: swipe down from the top (grab + title) to close */
+  function initSheetDrag() {
+    var sheet = $('#cat-sheet'), top = sheet && sheet.querySelector('[data-sheet-drag]'); if (!top) return;
+    var y0 = null, dy = 0, t0 = 0;
+    top.addEventListener('touchstart', function (e) { if (e.target.closest('button')) return; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); sheet.classList.add('is-dragging'); }, { passive: true });
+    top.addEventListener('touchmove', function (e) { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+    function end() {
+      if (y0 === null) return; var fast = dy / Math.max(1, Date.now() - t0) > 0.5; y0 = null; sheet.classList.remove('is-dragging');
+      if (dy > 80 || (fast && dy > 30)) closeAll(); else sheet.style.transform = '';
+    }
+    top.addEventListener('touchend', end); top.addEventListener('touchcancel', end);
+  }
+
   /* ------------------------------------------------------------ search suggestions */
   function trackSearchPage() {
     var q = new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('searchtext');
@@ -230,20 +243,44 @@
         + '<div class="suggest__h">Popular searches</div><div class="suggest__chips">' + pop.map(chip).join('') + '</div>';
       box.classList.add('is-open');
     }
+    function lev(a, b) {
+      if (a === b) return 0; if (Math.abs(a.length - b.length) > 2) return 3;
+      var d = [], i, j, prev, t; for (i = 0; i <= b.length; i++) d.push(i);
+      for (i = 1; i <= a.length; i++) { prev = d[0]; d[0] = i; for (j = 1; j <= b.length; j++) { t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } }
+      return d[b.length];
+    }
+    function hit(hay, words, t) {
+      if (hay.indexOf(t) > -1) return true; if (t.length < 4) return false;
+      var m = t.length >= 7 ? 2 : 1;
+      return words.some(function (w) { return Math.abs(w.length - t.length) <= m && lev(w, t) <= m; });
+    }
+    function all(hay, terms) { var words = hay.split(/[^a-z0-9]+/).filter(Boolean); return terms.every(function (t) { return hit(hay, words, t); }); }
+    function syncClear() { var c = $('[data-search-clear]'); if (c) c.hidden = !q.value; }
     function show() {
+      syncClear();
       var v = q.value.trim().toLowerCase();
       if (!v) { idle(); return; }
-      var terms = v.split(/\s+/);
-      var hits = DATA.families.filter(function (f) { var h = (f.t + ' ' + f.tag + ' ' + f.k).toLowerCase(); return terms.every(function (t) { return h.indexOf(t) > -1; }); }).slice(0, 5);
-      if (!hits.length) {
+      var terms = v.replace(/[^a-z0-9\s&-]/g, ' ').split(/\s+/).filter(Boolean);
+      var hits = DATA.families.filter(function (f) { return all((f.t + ' ' + f.tag + ' ' + f.k).toLowerCase(), terms); });
+      var cons = (DATA.concerns || []).filter(function (c) { return all(c.k, terms); });
+      var cats = (DATA.cats || []).filter(function (c) { return all(c.k, terms); });
+      var seen = {}; hits.forEach(function (f) { seen[f.id] = 1; });
+      cons.forEach(function (c) { c.f.forEach(function (id) { if (!seen[id]) { var f = DATA.families.filter(function (x) { return x.id === id; })[0]; if (f) { seen[id] = 1; hits.push(f); } } }); });
+      cats.forEach(function (c) { DATA.families.forEach(function (f) { if (f.c === c.s && !seen[f.id]) { seen[f.id] = 1; hits.push(f); } }); });
+      hits = hits.slice(0, 5);
+      var rel = cons.map(function (c) { return '<a href="/concern/' + c.s + '" role="option"><span class="suggest__tag">Concern</span><span><b>' + esc(c.n) + ' care</b><small>Products and routine for ' + esc(c.n.toLowerCase()) + '</small></span></a>'; }).join('')
+        + cats.map(function (c) { return '<a href="/category/' + c.s + '" role="option"><span class="suggest__tag">Category</span><span><b>' + esc(c.n) + '</b><small>Browse all ' + esc(c.n.toLowerCase()) + '</small></span></a>'; }).join('');
+      if (!hits.length && !rel) {
         box.innerHTML = '<p class="suggest__empty">No products match <b>' + esc(v) + '</b>. Try a simpler word like <i>oil</i>, <i>shampoo</i> or <i>kit</i>.</p><div class="suggest__chips">' + ['Hair oil', 'Shampoo', 'Hair fall'].map(chip).join('') + '</div>';
         box.classList.add('is-open'); return;
       }
-      box.innerHTML = hits.map(function (f) {
-        return '<a href="/product/' + f.s + '" role="option"><img src="' + f.i + '" alt="' + esc(f.t) + '" width="44" height="44"><span><b>' + esc(f.t) + '</b><small>From ' + inr(f.p) + '</small></span></a>';
+      box.innerHTML = rel + hits.map(function (f) {
+        return '<a href="/product/' + f.s + '" role="option"><img src="' + f.i + '" alt="' + esc(f.t) + '" width="44" height="44"><span><b>' + esc(f.t) + '</b><small>From ' + inr(f.p) + (f.n ? ' &middot; ' + f.r.toFixed(1) + ' &#9733; (' + f.n + ')' : '') + '</small></span></a>';
       }).join('') + '<a class="suggest__all" href="/search?q=' + encodeURIComponent(v) + '">See all results for "' + esc(v) + '"</a>';
       box.classList.add('is-open');
     }
+    var clr = $('[data-search-clear]');
+    if (clr) clr.addEventListener('click', function () { q.value = ''; syncClear(); q.focus(); idle(); });
     q.addEventListener('input', show);
     q.addEventListener('focus', show);
     var form = q.closest('form'); if (form) form.addEventListener('submit', function () { remember(q.value); });
@@ -426,6 +463,17 @@
     });
     var sel = $('[data-rprod]', w); if (sel) sel.addEventListener('change', function () { fam = sel.value; apply(); });
   }
+  function initReviewSort() {
+    var sel = $('[data-review-sort]'), list = $('[data-review-list]'); if (!sel || !list) return;
+    sel.addEventListener('change', function () {
+      var cards = $$('.vrev__card', list), m = sel.value;
+      cards.sort(function (a, b) {
+        if (m === 'high') return (+b.dataset.rating - +a.dataset.rating) || (a.dataset.date < b.dataset.date ? 1 : -1);
+        if (m === 'low') return (+a.dataset.rating - +b.dataset.rating) || (a.dataset.date < b.dataset.date ? 1 : -1);
+        return a.dataset.date < b.dataset.date ? 1 : a.dataset.date > b.dataset.date ? -1 : (+a.dataset.i - +b.dataset.i);
+      }).forEach(function (c) { list.appendChild(c); });
+    });
+  }
   /* ------------------------------------------------------------ global events */
   document.addEventListener('submit', function (e) {
     var f = e.target.closest && e.target.closest('[data-coupon-form]'); if (!f) return;
@@ -521,6 +569,7 @@
   function initContact() {
     var f = document.getElementById("contact-form"); if (!f) return;
     var via = "wa";
+    try { var qp = new URLSearchParams(location.search), ta = f.querySelector('textarea[name=msg]'); if (ta && !ta.value && qp.get('topic') === 'review') ta.value = 'I would like to write a review for ' + (qp.get('product') || 'my Vyra product') + ':\n'; } catch (e) {}
     f.querySelectorAll("button[data-via]").forEach(function (b) { b.addEventListener("click", function () { via = b.getAttribute("data-via"); }); });
     f.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -531,5 +580,5 @@
     });
   }
 
-  load(); render(); initSearch(); initChrome(); initFilters(); initReviewFilter(); initPdp(); initDots(); initRailArrows(); initAutoScroll(); initReveal(); initTabs(); initDenseHero(); initContact();
+  load(); render(); initSearch(); initChrome(); initFilters(); initReviewFilter(); initReviewSort(); initPdp(); initDots(); initRailArrows(); initAutoScroll(); initSheetDrag(); initReveal(); initTabs(); initDenseHero(); initContact();
 })();

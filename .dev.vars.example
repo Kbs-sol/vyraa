@@ -27,7 +27,14 @@ ANALYTICS_FORCE=
 #   wrangler pages secret put META_CAPI_TOKEN   (or the Pages dashboard) - never commit a value.
 META_CAPI_TOKEN=
 META_TEST_EVENT_CODE=      # from Events Manager > Test events; remove after testing
-META_FASTRR_EVENTS=        # set 1 if Shiprocket Fastrr already sends InitiateCheckout/Purchase to the same Pixel
+# Shiprocket Fastrr fires Meta InitiateCheckout inside its checkout panel (confirmed by the owner). Default = ON:
+# we do NOT send a second InitiateCheckout to Meta (GA4 begin_checkout is still sent). Set 0 only if Fastrr is ever turned off.
+META_FASTRR_EVENTS=
+# Our Purchase (id pur_<orderId>, browser + CAPI) is sent by default. Set 1 ONLY if Fastrr ALSO sends Purchase to this Pixel
+# (check Events Manager > Test events after a test order) so Meta does not count a sale twice.
+META_FASTRR_PURCHASE=
+# LOCAL TESTING ONLY: point CAPI at a mock Graph server, e.g. http://127.0.0.1:4020. Ignored unless ANALYTICS_FORCE=1. Never set on Pages.
+META_GRAPH_BASE=
 
 # ---------------------------------------------------------------------
 # TARGET ARCHITECTURE - not wired yet. Do not fill these in until the

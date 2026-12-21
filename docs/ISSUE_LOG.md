@@ -14,7 +14,7 @@
 - D4 Timeline claim is 12 weeks / 90 days everywhere (home, products, blogs, PDP, routine). DONE.
 - D5 Ratings/review counts read from Supabase `reviews` (status=1) with static fallback. DONE in code; needs `SUPABASE_URL` + `SUPABASE_ANON_KEY` on Pages to go live.
 - D6 "Ordered this week" hidden on products with no reviews; shown value = 47 + real 7-day units. DONE.
-- D7 Marketing copy says "Telangana, India"; the registered address in `site.json` still says Mandamarri (legal). DONE / owner to confirm.
+- D7 Marketing copy says "Telangana, India"; the registered address in `site.json` stays Mandamarri (legal). CONFIRMED by owner in Round 7: keep `32-75, CSP Road, Mandamarri, Mancherial (Dist.), Telangana - 504231, India`.
 
 ## Progress (this branch)
 - Commits on `prod-ready-storefront`: content pages, order result pages, social proof, cart/coupon UI.
@@ -24,7 +24,7 @@
 - Q0 GitHub Issue number/URL for this log (still unknown)?
 - Q-routine Replace the placeholder routine copy in `src/data/routine.ts` when ready (you said you will update it).
 - Which GitHub Issue is the coordination log?
-- Q2 Are order `status` values for paid orders exactly: placed, confirmed, paid, processing, shipped, out_for_delivery, delivered, completed?
+- Q2 ANSWERED (Round 7): admin order statuses are Placed, Confirmed, Shipped, Delivered, Cancelled; payment filter is Cash on Delivery / Online. SQL whitelist updated (see D21).
 - Should staging show real weekly counts (`SOCIAL_PROOF_LIVE=1`) or always the floor?
 
 ## Round 5 (owner feedback, 10 items)
@@ -42,3 +42,17 @@
 - D15 Boundary documented in `docs/08_ARCH_BOUNDARY.md`.
 - Bug fixed: Hono catch-all `api.all('*')` was registered before `/capi`, so the relay returned 404. Catch-all now last.
 - Owner actions: set `META_CAPI_TOKEN` as a Pages secret; rotate the Clarity API token and revoke the GitHub PAT that were pasted in chat; answer Q0/Q2; confirm legal address and routine copy.
+
+## Round 7 (owner feedback: header/menu, cards, PDP, cart, search, Meta/Fastrr)
+- D16 Top banner shows only `Free shipping · COD available`. Header search icon removed (search lives in the page search bar and the menu). On mobile a hamburger beside the logo opens a left drawer: Shop, Categories, 12-Week Routine, Best Sellers, Reviews, Journal, About, Contact, Track Order.
+- D17 Category sheet: Quick links removed; "Or by concern" renamed "Order by concern"; X close button; swipe/drag down from the top grabber closes it.
+- D18 Home: Growth Gallery (before/after) sits directly below Best Sellers; Customer testimonials sit before the Founder story. Cards show a minimal `star rating - N reviews` line (only when the product has real reviews; links to the PDP `#reviews`). This reverses the Round 6 rule D10 "no ratings on cards" at the owner's request; pills rule unchanged.
+- D19 PDP: "What is in it" (ingredient images) is a closed-by-default accordion item before "How to use it". Reviews block matches the vyraherbals.com design: summary card (average, stars, based on N, 5 bars), black "Write a review" -> `/contact?topic=review&product=<name>` (contact form prefills the topic/message), sort select (Newest / Highest / Lowest), review cards with avatar, stars, name, date. No invented reviews.
+- D20 Cart drawer footer holds only Subtotal, You save and Checkout (about 16% of the drawer height). Coupon, free-shipping note, trust line and WhatsApp fallback scroll with the items. Search box has an X clear button; search understands typos and maps words to concerns/categories ("hair fail" -> Hair Fall concern page and a related-chips row on `/search`).
+- D21 SQL: `weekly_units_by_sku` counts statuses placed, confirmed, shipped, delivered (cancelled excluded). COD and Online both count. Run `select status, count(*) from orders group by 1` once to confirm the stored spelling.
+- D22 Meta + Fastrr policy (owner confirmed Fastrr fires the Meta Pixel inside its checkout panel):
+  - Fastrr owns **InitiateCheckout**: we do not send ours to Meta (GA4 `begin_checkout` still sent). Default ON; `META_FASTRR_EVENTS=0` turns our InitiateCheckout back on.
+  - We own the funnel Fastrr cannot see: PageView, ViewContent, AddToCart, Search, and **Purchase** (`pur_<orderId>`, browser + CAPI, once per order). If Test events shows Fastrr ALSO sending Purchase, set `META_FASTRR_PURCHASE=1` so only one Purchase reaches Meta.
+  - Why: Meta de-duplicates only when browser + server events share an event_id. Fastrr's events carry Fastrr's ids, so ours could never dedupe against them.
+- Owner actions still open: set the REAL `META_CAPI_TOKEN` Pages secret (never given to me, so only tested with a fake token + mock Graph); Q0 GitHub Issue number; routine placeholder copy.
+- PAT / Clarity token: owner says rotated/revoked. Nothing is stored in the repo; if the old PAT in the sandbox credential store is dead, pushes need a new token via the GitHub connection.

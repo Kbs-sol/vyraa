@@ -60,8 +60,10 @@
     ready = true; queue.splice(0).forEach(send);
   }
 
-  /* our event -> [GA4 name, Meta name|null]. If Shiprocket Fastrr already reports InitiateCheckout/Purchase to Meta
-   * (cfg.fastrr), we skip ours so Meta is never double counted. */
+  /* our event -> [GA4 name, Meta name|null].
+   * Shiprocket Fastrr fires InitiateCheckout to the same Pixel inside its checkout panel, so by default (cfg.fastrr) we do NOT send
+   * a second InitiateCheckout to Meta (GA4 begin_checkout is still sent). Purchase: ours is sent unless cfg.fastrrPurchase says Fastrr
+   * already reports it. Funnel events Fastrr cannot see (PageView, ViewContent, AddToCart, Search) are always ours. */
   var MAP = {
     view_item: ['view_item', 'ViewContent'], add_to_cart: ['add_to_cart', 'AddToCart'], view_cart: ['view_cart', null],
     begin_checkout: ['begin_checkout', 'InitiateCheckout'], search: ['search', 'Search'], purchase: ['purchase', 'Purchase'],
@@ -70,7 +72,8 @@
   function send(ev) {
     var m = MAP[ev.name] || [ev.name, null], d = ev.data || {}, id = ev.id;
     var metaName = m[1];
-    if (cfg.fastrr && (metaName === 'InitiateCheckout' || metaName === 'Purchase')) metaName = null;
+    if (cfg.fastrr && metaName === 'InitiateCheckout') metaName = null;
+    if (cfg.fastrrPurchase && metaName === 'Purchase') metaName = null;
     if (cfg.ga4 && window.gtag) { try { window.gtag('event', m[0], d.ga || {}); } catch (e) {} }
     if (cfg.meta && metaName) {
       var md = d.meta || {};

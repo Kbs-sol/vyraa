@@ -20,6 +20,7 @@ const P: Record<string, string> = {
   arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   play: '<path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.5-6.5a.8.8 0 0 0 0-1.4L9.2 4.8A.8.8 0 0 0 8 5.5Z"/>',
@@ -133,6 +134,11 @@ export const ProductCard = ({ f, eager, hidden }: { f: Family; eager?: boolean; 
       <div class="pcard__body">
         {eyebrow && <p class="pcard__eyebrow">{eyebrow}</p>}
         <h3 class="pcard__title"><a href={href} data-role="link">{f.title}</a></h3>
+        {f.reviewCount > 0 && (
+          <a class="pcard__rev" href={`${href}#reviews`} aria-label={`Rated ${f.rating.toFixed(1)} out of 5 from ${f.reviewCount} reviews`}>
+            <Icon n="star" fill /><b>{f.rating.toFixed(1)}</b><span>{'\u00B7'} {f.reviewCount} review{f.reviewCount === 1 ? '' : 's'}</span>
+          </a>
+        )}
         <VariantSelect f={f} cur={cur} />
         <div class="pcard__buy">
           <div class="pcard__price">
@@ -176,6 +182,12 @@ const NAV: { id: string; label: string; href?: string; icon: string; open?: stri
   { id: 'support', label: 'Support', href: '/contact', icon: 'headset' },
 ]
 
+const MENU: [string, string, string][] = [
+  ['/shop', 'Shop', 'shop'], ['/categories', 'Categories', 'categories'], ['/routine', '12-Week Routine', 'routine'],
+  ['/best-sellers', 'Best Sellers', 'best'], ['/testimonials', 'Reviews', 'reviews'], ['/blogs', 'Journal', 'blog'],
+  ['/about', 'About', 'about'], ['/contact', 'Contact', 'contact'], ['/track-order', 'Track Order', 'track'],
+]
+
 export const BottomNav = ({ active }: { active?: string }) => (
   <nav class="bottomnav" aria-label="Primary">
     <ul>
@@ -205,6 +217,7 @@ export const SearchBar = ({ q }: { q?: string }) => (
       <Icon n="search" />
       <label class="sr-only" for="q">Search products</label>
       <input id="q" name="q" type="search" placeholder="Search oil, shampoo, kits" value={q || ''} enterkeyhint="search" autocomplete="off" />
+      <button type="button" class="search__clear" data-search-clear aria-label="Clear search" hidden={!q}><Icon n="x" /></button>
       <button type="submit">Search</button>
     </form>
     <div class="suggest" id="suggest" role="listbox" aria-label="Suggestions"></div>
@@ -244,19 +257,22 @@ export const Layout = (p: LayoutProps) => {
           <link rel="icon" href="/static/img/brand/logo.webp" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=15" />
+          <link rel="stylesheet" href="/static/style.css?v=16" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
           <a class="sr-only" href="#main">Skip to content</a>
           <div class="announce" role="status">
-            <div class="announce__msg is-static"><span>Free shipping available on all products</span></div>
+            <div class="announce__msg is-static"><span>Free shipping</span><span class="announce__dot" aria-hidden="true">{'\u00B7'}</span><span>COD available</span></div>
           </div>
           <header class="site-header">
             <div class="wrap site-header__row">
-              <a class="brand" href="/" aria-label="Vyra Herbals - home">
-                <img src="/static/img/brand/logo.webp" alt="Vyra" width="70" height="34" />
-              </a>
+              <div class="hdr-left">
+                <button type="button" class="icon-btn menu-btn" data-open="menu" aria-haspopup="dialog" aria-label="Open menu"><Icon n="menu" /></button>
+                <a class="brand" href="/" aria-label="Vyra Herbals - home">
+                  <img src="/static/img/brand/logo.webp" alt="Vyra" width="70" height="34" />
+                </a>
+              </div>
               <nav class="nav-desktop" aria-label="Main">
                 <a href="/shop" aria-current={p.active === 'shop' ? 'page' : undefined}>Shop</a>
                 <a href="/categories" aria-current={p.active === 'categories' ? 'page' : undefined}>Categories</a>
@@ -344,8 +360,13 @@ export const Layout = (p: LayoutProps) => {
           {/* category sheet (opened from bottom nav) */}
           <div class="overlay" id="overlay" data-close></div>
           <div class="sheet" id="cat-sheet" role="dialog" aria-modal="true" aria-label="Categories">
-            <div class="sheet__grab" />
-            <h3>Shop by category</h3>
+            <div class="sheet__top" data-sheet-drag>
+              <div class="sheet__grab" />
+              <div class="sheet__head">
+                <h3>Shop by category</h3>
+                <button type="button" class="icon-btn sheet__x" data-close aria-label="Close categories"><Icon n="x" /></button>
+              </div>
+            </div>
             <div class="sheet__grid">
               {categories.map((c) => (
                 <a href={`/category/${c.slug}`}>
@@ -354,19 +375,24 @@ export const Layout = (p: LayoutProps) => {
                 </a>
               ))}
             </div>
-            <div class="sheet__sub">Quick links</div>
-            <div class="sheet__links">
-              <a href="/routine">12-Week Routine <Icon n="leaf" /></a>
-              <a href="/best-sellers">Best Sellers <Icon n="flame" /></a>
-              <a href="/testimonials">Customer Reviews <Icon n="star" /></a>
-              <a href="/concerns">Shop by Concern <Icon n="arrow" /></a>
-              <a href="/blogs">Hair-care Journal <Icon n="arrow" /></a>
-            </div>
-            <div class="sheet__sub">Or by concern</div>
+            <div class="sheet__sub">Order by concern</div>
             <div class="chips" style="margin-bottom:0;flex-wrap:wrap;overflow:visible">
               {concerns.map((c) => (<a class="chip-btn" href={`/concern/${c.slug}`}>{c.name}</a>))}
             </div>
           </div>
+
+          {/* mobile menu (left drawer) */}
+          <aside class="drawer drawer--left" id="menu" role="dialog" aria-modal="true" aria-label="Menu">
+            <div class="drawer__head">
+              <a class="brand" href="/" aria-label="Vyra Herbals - home"><img src="/static/img/brand/logo.webp" alt="Vyra" width="70" height="34" /></a>
+              <button type="button" class="icon-btn" data-close aria-label="Close menu"><Icon n="x" /></button>
+            </div>
+            <nav class="menu__list" aria-label="Menu">
+              {MENU.map(([href, label, id]) => (
+                <a href={href} aria-current={p.active === id ? 'page' : undefined}>{label}<Icon n="arrow" /></a>
+              ))}
+            </nav>
+          </aside>
 
           {/* cart drawer */}
           <aside class="drawer" id="cart" role="dialog" aria-modal="true" aria-label="Your cart">
@@ -391,8 +417,8 @@ export const Layout = (p: LayoutProps) => {
           {rt.analytics && (rt.analytics.ga4 || rt.analytics.meta || rt.analytics.clarity) ? (
             <script id="vyra-analytics" type="application/json">{json(rt.analytics)}</script>
           ) : null}
-          <script src="/static/analytics.js?v=2" defer />
-          <script src="/static/app.js?v=17" defer />
+          <script src="/static/analytics.js?v=3" defer />
+          <script src="/static/app.js?v=19" defer />
           <script src="/static/checkout.js?v=12" defer />
         </body>
       </html>

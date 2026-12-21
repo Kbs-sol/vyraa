@@ -155,6 +155,22 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
               {p.ingredients.length > 0 && (
                 <details open><summary>The formula<Icon n="chev" /></summary><div class="acc__body"><Block lines={p.ingredients} /></div></details>
               )}
+              {ings.length > 0 && (
+                <details id="ingredients">
+                  <summary>What is in it<Icon n="chev" /></summary>
+                  <div class="acc__body">
+                    <p class="ingr__sub">Every ingredient is chosen from nature, with a clear job to do. No harsh chemicals.</p>
+                    <ul class="ingr__grid">
+                      {ings.map((x) => (
+                        <li class="ingr__card">
+                          <img src={x.i} alt={`${x.n} used in Vyra Herbals`} width="160" height="160" loading="lazy" decoding="async" />
+                          <div><h3>{x.n}</h3><p>{x.d}</p></div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              )}
               {p.directions.length > 0 && (
                 <details><summary>How to use it<Icon n="chev" /></summary><div class="acc__body"><Block lines={p.directions} ordered /></div></details>
               )}
@@ -182,21 +198,6 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
           </div>
         </div>
 
-        {ings.length > 0 && (
-          <section class="section section--tight ingr" id="ingredients" aria-labelledby="ingr-title">
-            <h2 class="h2" id="ingr-title">What is in it</h2>
-            <p class="pdp__desc ingr__sub">Every ingredient is chosen from nature, with a clear job to do. No harsh chemicals.</p>
-            <ul class="ingr__grid">
-              {ings.map((x, i) => (
-                <li class="ingr__card">
-                  <img src={x.i} alt={`${x.n} used in Vyra Herbals`} width="160" height="160" loading="lazy" decoding="async" />
-                  <div><h3>{x.n}</h3><p>{x.d}</p></div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
         {KIT_FAMILIES.includes(f.id) && (
           <section class="section section--tight kit-routine" id="routine" aria-labelledby="kr-title">
             <h2 class="h2" id="kr-title">How to use this kit</h2>
@@ -205,17 +206,59 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
           </section>
         )}
 
-        {reviews.length > 0 && f.reviewCount > 0 && (
-          <section class="section section--tight" id="reviews" aria-label="Reviews">
-            <h2 class="h2" style="margin-bottom:14px">Customer reviews <small style="font-size:15px;color:var(--muted);font-family:var(--sans)">({f.reviewCount || reviews.length})</small></h2>
-            <p class="pdp__desc" style="margin:-6px 0 14px">Average {f.rating.toFixed(1)} out of 5 from {f.reviewCount} customer review{f.reviewCount === 1 ? '' : 's'}. <a href="/testimonials" style="text-decoration:underline">Read all customer stories</a></p>
-            <div class="revlist reviews-page-grid">
-              {reviews.slice(0, 6).map((r) => (
-                <article class="rev"><span class="rating"><Icon n="star" />{r.rating.toFixed(1)}</span><p>{r.text}</p><b>{r.name}</b><small>{r.date}</small></article>
-              ))}
-            </div>
-          </section>
-        )}
+        {reviews.length > 0 && f.reviewCount > 0 && (() => {
+          const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: reviews.filter((r) => Math.round(r.rating) === n).length }))
+          const total = reviews.length
+          const avg = reviews.reduce((a, r) => a + r.rating, 0) / total
+          const sorted = [...reviews].sort((x, y) => y.date.localeCompare(x.date))
+          const fmt = (d: string) => { const t = new Date(d + 'T00:00:00Z'); return isNaN(+t) ? d : t.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) }
+          return (
+            <section class="section section--tight vrev" id="reviews" aria-labelledby="reviews-title">
+              <div class="vrev__summary">
+                <h2 class="vrev__title" id="reviews-title">Customer Reviews</h2>
+                <span class="stars stars--lg" aria-hidden="true" style={`--pct:${Math.round((avg / 5) * 100)}%`} />
+                <p class="vrev__avg"><b>{avg.toFixed(2)}</b> out of 5</p>
+                <p class="vrev__based">Based on {total} review{total === 1 ? '' : 's'}</p>
+                <ul class="vrev__bars">
+                  {dist.map((d) => (
+                    <li>
+                      <span class="stars stars--sm" aria-hidden="true" style={`--pct:${d.n * 20}%`} />
+                      <span class="vrev__bar" role="img" aria-label={`${d.c} of ${total} reviews are ${d.n} star`}><i style={`width:${Math.round((d.c / total) * 100)}%`} /></span>
+                      <span class="vrev__n">{d.c} review{d.c === 1 ? '' : 's'}</span>
+                    </li>
+                  ))}
+                </ul>
+                <a class="vrev__write" href={`/contact?topic=review&product=${encodeURIComponent(f.title)}`}>Write a review</a>
+              </div>
+              <div class="vrev__head">
+                <h3>Reviews ({total})</h3>
+                <label class="vrev__sort"><span>Sort by:</span>
+                  <select data-review-sort aria-label="Sort reviews">
+                    <option value="recent">Most Recent</option>
+                    <option value="high">Highest Rating</option>
+                    <option value="low">Lowest Rating</option>
+                  </select>
+                </label>
+              </div>
+              <div class="vrev__list" data-review-list>
+                {sorted.map((r, i) => (
+                  <article class="vrev__card" data-rating={r.rating} data-date={r.date} data-i={i}>
+                    <header>
+                      <span class="vrev__av" aria-hidden="true">{r.name.charAt(0).toUpperCase()}</span>
+                      <div>
+                        <span class="stars stars--sm" role="img" aria-label={`${r.rating} out of 5 stars`} style={`--pct:${Math.round((r.rating / 5) * 100)}%`} />
+                        <b>{r.name}</b>
+                        <time datetime={r.date}>{fmt(r.date)}</time>
+                      </div>
+                    </header>
+                    <p>{r.text}</p>
+                  </article>
+                ))}
+              </div>
+              <p class="vrev__note"><a href="/testimonials">Read all customer stories</a></p>
+            </section>
+          )
+        })()}
 
         {(() => {
           const guides = relatedGuides(f.id)

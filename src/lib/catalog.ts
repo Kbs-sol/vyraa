@@ -351,13 +351,56 @@ export const sortFamilies = (list: Family[], sort: SortKey) => {
   return l
 }
 
+/* ---- search: typo-tolerant, concern + category aware ---- */
+const CONCERN_WORDS: Record<string, string> = {
+  'hair-fall': 'hair fall hairfall hair loss hairloss falling thinning breakage shedding bald',
+  'hair-growth': 'hair growth regrowth thickness volume grow longer',
+  dandruff: 'dandruff flakes itchy scalp scalp care',
+  'dry-damage': 'dry damage frizz frizzy breakage rough dull damaged split ends',
+}
+export const lev = (a: string, b: string) => {
+  if (a === b) return 0
+  if (Math.abs(a.length - b.length) > 2) return 3
+  const d: number[] = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]; d[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const t = d[j]
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = t
+    }
+  }
+  return d[b.length]
+}
+export const termHits = (hay: string, words: string[], t: string) => {
+  if (hay.includes(t)) return true
+  if (t.length < 4) return false
+  const max = t.length >= 7 ? 2 : 1
+  return words.some((w) => Math.abs(w.length - t.length) <= max && lev(w, t) <= max)
+}
+const norm = (q: string) => q.toLowerCase().replace(/[^a-z0-9\s&-]/g, ' ').split(/\s+/).filter(Boolean)
+const matchAll = (hay: string, terms: string[]) => { const words = hay.split(/[^a-z0-9]+/).filter(Boolean); return terms.every((t) => termHits(hay, words, t)) }
+
+export const searchConcerns = (q: string) => {
+  const terms = norm(q); if (!terms.length) return []
+  return concerns.filter((c) => matchAll((c.name + ' ' + c.slug.replace(/-/g, ' ') + ' ' + (CONCERN_WORDS[c.slug] || '')).toLowerCase(), terms))
+}
+export const searchCategories = (q: string) => {
+  const terms = norm(q); if (!terms.length) return []
+  return categories.filter((c) => matchAll((c.name + ' ' + c.slug.replace(/-/g, ' ')).toLowerCase(), terms))
+}
 export const searchFamilies = (q: string) => {
-  const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const terms = norm(q)
   if (!terms.length) return families
-  return families.filter((f) => {
+  const direct = families.filter((f) => {
     const hay = (f.title + ' ' + f.tagline + ' ' + (f.keywords || '') + ' ' + f.variants.map((v) => v.product.name + ' ' + v.product.desc).join(' ')).toLowerCase()
-    return terms.every((t) => hay.includes(t))
+    return matchAll(hay, terms)
   })
+  const ids = new Set(direct.map((f) => f.id))
+  const extra: Family[] = []
+  for (const c of searchConcerns(q)) for (const id of c.families) { const f = families.find((x) => x.id === id); if (f && !ids.has(f.id)) { ids.add(f.id); extra.push(f) } }
+  for (const c of searchCategories(q)) for (const f of families) if (f.category === c.slug && !ids.has(f.id)) { ids.add(f.id); extra.push(f) }
+  return [...direct, ...extra]
 }
 
 /** Compact catalog shipped to the browser for cart, search and variant switching. */
@@ -371,7 +414,9 @@ export const clientCatalog = () => ({
       ]),
     ),
   ),
-  families: families.map((f) => ({ id: f.id, t: f.title, tag: f.tagline, c: f.category, s: f.def.slug, k: f.keywords || '', p: f.minPrice, i: f.cover, o: f.orders30 })),
+  families: families.map((f) => ({ id: f.id, t: f.title, tag: f.tagline, c: f.category, s: f.def.slug, k: f.keywords || '', p: f.minPrice, i: f.cover, o: f.orders30, r: f.reviewCount ? f.rating : 0, n: f.reviewCount })),
+  concerns: concerns.map((c) => ({ s: c.slug, n: c.name, k: (c.name + ' ' + (CONCERN_WORDS[c.slug] || '')).toLowerCase(), f: c.families })),
+  cats: categories.map((c) => ({ s: c.slug, n: c.name, k: (c.name + ' ' + c.slug.replace(/-/g, ' ')).toLowerCase() })),
 })
 
 /** Pills shown directly on a product card (single-axis families, or the "Single" pack of size x pack families). */
