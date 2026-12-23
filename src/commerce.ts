@@ -20,7 +20,7 @@ import { runtime, truthy, type Bindings } from './env'
 import { adminDb, anonDb, inList, insert, patch, rest, select, type Db } from './lib/supa'
 import { createSession, explain, fetchOrderDetails, mapOrder, sanitizeLines, srConfig, uiFor, variantIdForProduct, verifyWebhookToken, type CartLine, type SrConfig } from './lib/shiprocket'
 import { normEmail, normPhone, sendCapi, sha256 } from './lib/capi'
-import { categories, products as buildProducts } from './lib/catalog'
+import { canonicalSlug, categories, products as buildProducts } from './lib/catalog'
 
 type App = Hono<{ Bindings: Bindings }>
 type Ctx = Context<{ Bindings: Bindings }>
@@ -47,17 +47,21 @@ const fromBuild = (): Row[] => buildProducts.filter((p) => p.id).map((p) => ({
   id: p.id, title: p.name, handle: p.slug, sku: p.sku, category: p.category, price: p.price, regular_price: p.mrp || p.price,
   description: p.desc, image_url: p.images[0] || '', stock_quantity: null, status: null,
 }))
+/** A DB row is only trusted for an id when it is the SAME product as the storefront's (handle matches, case-insensitive).
+ *  A different product on the same id (synthetic/staging rows, a re-used id) would make Shiprocket charge something other than
+ *  what the shopper saw, so the storefront snapshot wins for that id and /api/shiprocket/catalog/check reports it. */
+const handleKey = (h: unknown) => canonicalSlug(String(h ?? '').trim()).toLowerCase() /* alias-aware: hVYRA-OIL-500 == VYRA-OIL-500 */
+const sameProduct = (db: Row, b?: Row) => !b || handleKey(db.handle) === handleKey(b.handle)
 async function liveProducts(env: Bindings | undefined, ids?: number[]): Promise<{ rows: Row[]; source: 'db' | 'build' | 'merged' }> {
-  const build = fromBuild(), want = (r: Row[]) => (ids?.length ? r.filter((p) => ids.includes(Number(p.id))) : r)
+  const build = fromBuild(), bById = new Map(build.map((p) => [Number(p.id), p])), want = (r: Row[]) => (ids?.length ? r.filter((p) => ids.includes(Number(p.id))) : r)
   const db = adminDb(env) || anonDb(env)
   if (db) {
     const r = await select<Row>(db, 'products', 'select=*&order=id.asc&limit=500' + (ids?.length ? `&id=${inList(ids)}` : ''))
     if (r.ok && Array.isArray(r.data) && r.data.length) {
-      const live = r.data.filter((p) => !isInactiveStatus(p.status))
-      /* The database wins for every id it knows. Ids it does not know yet fall back to the build snapshot so a paid order is never
-       * lost to "unknown product" while the database catches up (the drift check below reports them). Inactive ids stay out. */
-      const known = new Set(r.data.map((p) => Number(p.id)))
-      const extra = want(build).filter((p) => !known.has(Number(p.id)))
+      const trusted = r.data.filter((p) => sameProduct(p, bById.get(Number(p.id))))
+      const live = trusted.filter((p) => !isInactiveStatus(p.status))
+      const have = new Set(trusted.map((p) => Number(p.id)))
+      const extra = want(build).filter((p) => !have.has(Number(p.id)))
       return { rows: [...live, ...extra].sort((a, b) => Number(a.id) - Number(b.id)), source: extra.length ? 'merged' : 'db' }
     }
   }
@@ -148,7 +152,9 @@ export async function finalizeShiprocketOrder(env: Bindings | undefined, cfg: Sr
   const pr = await select<Row>(db, 'products', `select=*&id=${inList(m.lines.map((l) => l.id))}`)
   if (!pr.ok) return { ok: false, reason: 'product_lookup_failed: ' + pr.error, retryable: true }
   const byId = new Map((pr.data || []).map((p) => [Number(p.id), p]))
-  for (const p of fromBuild()) if (!byId.has(Number(p.id))) byId.set(Number(p.id), p) /* never lose a paid order to a catalogue gap */
+  const snap = new Map(fromBuild().map((p) => [Number(p.id), p]))
+  for (const [pid, row] of [...byId]) if (!sameProduct(row, snap.get(pid))) byId.set(pid, snap.get(pid)!) /* id collision: storefront product wins */
+  for (const [pid, row] of snap) if (!byId.has(pid)) byId.set(pid, row) /* never lose a paid order to a catalogue gap */
   const items: Row[] = []; let itemsTotal = 0
   for (const l of m.lines) {
     const p = byId.get(l.id); if (!p) return { ok: false, reason: `unknown_product_${l.id}`, retryable: false }
@@ -282,7 +288,7 @@ export function mountCommerce(api: App) {
     const r = await select<Row>(db, 'products', 'select=id,handle,price&order=id.asc&limit=500'); if (!r.ok) return c.json({ ok: false, reason: 'db_error', status: r.status })
     const dbm = new Map((r.data || []).map((p) => [Number(p.id), p])), build = fromBuild()
     const missing = build.filter((p) => !dbm.has(Number(p.id))).map((p) => ({ id: p.id, handle: p.handle, price: p.price }))
-    const mismatch = build.filter((p) => dbm.has(Number(p.id)) && (String(dbm.get(Number(p.id))!.handle).toLowerCase() !== String(p.handle).toLowerCase() || Number(dbm.get(Number(p.id))!.price) !== Number(p.price)))
+    const mismatch = build.filter((p) => dbm.has(Number(p.id)) && (handleKey(dbm.get(Number(p.id))!.handle) !== handleKey(p.handle) || Number(dbm.get(Number(p.id))!.price) !== Number(p.price)))
       .map((p) => ({ id: p.id, build: { handle: p.handle, price: p.price }, db: { handle: dbm.get(Number(p.id))!.handle, price: Number(dbm.get(Number(p.id))!.price) } }))
     return c.json({ ok: !missing.length && !mismatch.length, dbCount: dbm.size, buildCount: build.length, missingInDb: missing, mismatched: mismatch })
   })
