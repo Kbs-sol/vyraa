@@ -47,14 +47,21 @@ const fromBuild = (): Row[] => buildProducts.filter((p) => p.id).map((p) => ({
   id: p.id, title: p.name, handle: p.slug, sku: p.sku, category: p.category, price: p.price, regular_price: p.mrp || p.price,
   description: p.desc, image_url: p.images[0] || '', stock_quantity: null, status: null,
 }))
-async function liveProducts(env: Bindings | undefined, ids?: number[]): Promise<{ rows: Row[]; source: 'db' | 'build' }> {
+async function liveProducts(env: Bindings | undefined, ids?: number[]): Promise<{ rows: Row[]; source: 'db' | 'build' | 'merged' }> {
+  const build = fromBuild(), want = (r: Row[]) => (ids?.length ? r.filter((p) => ids.includes(Number(p.id))) : r)
   const db = adminDb(env) || anonDb(env)
   if (db) {
     const r = await select<Row>(db, 'products', 'select=*&order=id.asc&limit=500' + (ids?.length ? `&id=${inList(ids)}` : ''))
-    if (r.ok && Array.isArray(r.data) && r.data.length) return { rows: r.data.filter((p) => !isInactiveStatus(p.status)), source: 'db' }
+    if (r.ok && Array.isArray(r.data) && r.data.length) {
+      const live = r.data.filter((p) => !isInactiveStatus(p.status))
+      /* The database wins for every id it knows. Ids it does not know yet fall back to the build snapshot so a paid order is never
+       * lost to "unknown product" while the database catches up (the drift check below reports them). Inactive ids stay out. */
+      const known = new Set(r.data.map((p) => Number(p.id)))
+      const extra = want(build).filter((p) => !known.has(Number(p.id)))
+      return { rows: [...live, ...extra].sort((a, b) => Number(a.id) - Number(b.id)), source: extra.length ? 'merged' : 'db' }
+    }
   }
-  const all = fromBuild()
-  return { rows: ids?.length ? all.filter((p) => ids.includes(Number(p.id))) : all, source: 'build' }
+  return { rows: want(build), source: 'build' }
 }
 
 /* ---------------- coupons ---------------- */
@@ -141,6 +148,7 @@ export async function finalizeShiprocketOrder(env: Bindings | undefined, cfg: Sr
   const pr = await select<Row>(db, 'products', `select=*&id=${inList(m.lines.map((l) => l.id))}`)
   if (!pr.ok) return { ok: false, reason: 'product_lookup_failed: ' + pr.error, retryable: true }
   const byId = new Map((pr.data || []).map((p) => [Number(p.id), p]))
+  for (const p of fromBuild()) if (!byId.has(Number(p.id))) byId.set(Number(p.id), p) /* never lose a paid order to a catalogue gap */
   const items: Row[] = []; let itemsTotal = 0
   for (const l of m.lines) {
     const p = byId.get(l.id); if (!p) return { ok: false, reason: `unknown_product_${l.id}`, retryable: false }
@@ -266,6 +274,17 @@ export function mountCommerce(api: App) {
     if (!col) return c.json({ data: { total: 0, products: [] } })
     const { rows } = await liveProducts(c.env), inside = rows.filter((p) => col._cats.includes(String(p.category || '').trim().toLowerCase()))
     return c.json({ data: { total: inside.length, products: inside.slice(from, to).map((p) => mapProduct(p, u.origin)) } })
+  })
+
+  /* public, no secrets: where the database and the storefront build disagree (what Shiprocket would charge vs what the shopper saw) */
+  api.get('/shiprocket/catalog/check', async (c) => {
+    const db = adminDb(c.env) || anonDb(c.env); if (!db) return c.json({ ok: false, reason: 'no_database' })
+    const r = await select<Row>(db, 'products', 'select=id,handle,price&order=id.asc&limit=500'); if (!r.ok) return c.json({ ok: false, reason: 'db_error', status: r.status })
+    const dbm = new Map((r.data || []).map((p) => [Number(p.id), p])), build = fromBuild()
+    const missing = build.filter((p) => !dbm.has(Number(p.id))).map((p) => ({ id: p.id, handle: p.handle, price: p.price }))
+    const mismatch = build.filter((p) => dbm.has(Number(p.id)) && (String(dbm.get(Number(p.id))!.handle).toLowerCase() !== String(p.handle).toLowerCase() || Number(dbm.get(Number(p.id))!.price) !== Number(p.price)))
+      .map((p) => ({ id: p.id, build: { handle: p.handle, price: p.price }, db: { handle: dbm.get(Number(p.id))!.handle, price: Number(dbm.get(Number(p.id))!.price) } }))
+    return c.json({ ok: !missing.length && !mismatch.length, dbCount: dbm.size, buildCount: build.length, missingInDb: missing, mismatched: mismatch })
   })
 
   api.post('/coupon/validate', async (c) => {
