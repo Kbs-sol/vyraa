@@ -17,7 +17,10 @@ import { cors } from 'hono/cors'
 import { families, familyOfSlug, productBySlug, off, ratingTotals, variantLabel } from './lib/catalog'
 import { ratingsState } from './lib/ratings'
 import { socialState } from './lib/social'
-import { runtime, type Bindings } from './env'
+import { runtime, truthy, type Bindings } from './env'
+import { normEmail, normPhone, num, sendCapi, sha256, str } from './lib/capi'
+import { mountCommerce } from './commerce'
+import { srConfig } from './lib/shiprocket'
 
 export const api = new Hono<{ Bindings: Bindings }>()
 
@@ -35,7 +38,13 @@ const line = (slug: string) => {
   return { sku: v.slug, id: p.id, name: p.name, family: f.id, variant: variantLabel(f, v), price: p.price, mrp: p.mrp || p.price, off: off(p), image: p.images[0], url: '/product/' + v.slug }
 }
 
-api.get('/health', (c) => c.json({ ok: true, env: runtime().env, ratings: ratingsState().source, weekly: socialState().source, products: families.reduce((a, f) => a + f.variants.length, 0), time: new Date().toISOString() }))
+api.get('/health', (c) => {
+  const e = c.env, rt = runtime(), cfg = srConfig(e), has = (v?: string) => !!(v && v.trim())
+  /* presence booleans only - never a value */
+  return c.json({ ok: true, env: rt.env, ratings: ratingsState().source, weekly: socialState().source, products: families.reduce((a, f) => a + f.variants.length, 0), time: new Date().toISOString(),
+    bindings: { supabaseUrl: has(e?.SUPABASE_URL), supabaseAnon: has(e?.SUPABASE_ANON_KEY), supabaseAdmin: has(e?.SUPABASE_SERVICE_ROLE_KEY), shiprocketKeys: cfg.configured, shiprocketEnabled: cfg.enabled, shiprocketBase: cfg.env, capiToken: has(e?.META_CAPI_TOKEN), pixel: has(e?.META_PIXEL_ID), ga4: has(e?.GA4_ID), clarity: has(e?.CLARITY_ID), analyticsForce: truthy(e?.ANALYTICS_FORCE), testCode: has(e?.META_TEST_EVENT_CODE), socialProofLive: truthy(e?.SOCIAL_PROOF_LIVE) },
+    analyticsLive: !!rt.analytics, capiLive: !!rt.analytics?.capi })
+})
 
 api.get('/catalog', (c) => {
   c.header('Cache-Control', 'public, max-age=300, s-maxage=900')
@@ -86,22 +95,8 @@ api.post('/cart/validate', async (c) => {
  *   - the access token is a Cloudflare secret (META_CAPI_TOKEN); without it the route is a harmless no-op
  *   - only runs where analytics is live (production host or ANALYTICS_FORCE), so staging never pollutes Meta data */
 /* ------------------------------------------------------------------ */
-const CAPI_EVENTS = new Set(['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Search', 'Purchase', 'Lead'])
-const GRAPH = 'https://graph.facebook.com/v21.0'
-/* local testing only: a mock Graph endpoint is honoured ONLY when ANALYTICS_FORCE=1 (never on the production host) */
-const graphBase = (env?: Bindings) => (env?.ANALYTICS_FORCE === '1' && env?.META_GRAPH_BASE && /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(env.META_GRAPH_BASE) ? env.META_GRAPH_BASE.replace(/\/$/, '') : GRAPH)
-const sha256 = async (v: string) => {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-const normEmail = (v: unknown) => (typeof v === 'string' && /^[^@\s]{1,64}@[^@\s]{1,190}$/.test(v.trim()) ? v.trim().toLowerCase() : '')
-const normPhone = (v: unknown) => {
-  const d = String(v ?? '').replace(/\D/g, '')
-  if (d.length === 10) return '91' + d
-  return d.length >= 11 && d.length <= 15 ? d : ''
-}
-const num = (v: unknown) => (typeof v === 'number' && isFinite(v) && v >= 0 && v < 1e7 ? v : undefined)
-const str = (v: unknown, n = 200) => (typeof v === 'string' ? v.slice(0, n) : undefined)
+const CAPI_EVENTS = new Set(['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Search', 'Purchase', 'Lead', 'AddToWishlist'])
+/* hashing + Graph helpers live in ./lib/capi (shared with the server-side Purchase in ./commerce) */
 
 api.post('/capi', async (c) => {
   const rt = runtime()
@@ -111,7 +106,7 @@ api.post('/capi', async (c) => {
   const origin = c.req.header('origin') || ''
   const site = new URL(rt.siteOrigin).host
   let oh = ''; try { oh = new URL(origin).host } catch { /* missing origin */ }
-  if (!(oh === site || oh === (site.startsWith('www.') ? site.slice(4) : 'www.' + site) || c.env?.ANALYTICS_FORCE === '1')) return c.json({ ok: false, reason: 'bad_origin' }, 403)
+  if (!(oh === site || oh === (site.startsWith('www.') ? site.slice(4) : 'www.' + site) || truthy(c.env?.ANALYTICS_FORCE))) return c.json({ ok: false, reason: 'bad_origin' }, 403)
   const raw = await c.req.text()
   if (raw.length > 16 * 1024) return c.json({ ok: false, reason: 'too_large' }, 413)
   let body: any; try { body = JSON.parse(raw) } catch { return c.json({ ok: false, reason: 'bad_json' }, 400) }
@@ -147,18 +142,13 @@ api.post('/capi', async (c) => {
   }
   if (!data.length) return c.json({ ok: false, reason: 'no_valid_events' }, 400)
   const test = c.env?.META_TEST_EVENT_CODE?.trim()
-  const payload = JSON.stringify({ data, ...(test ? { test_event_code: test } : {}) })
-  const send = async () => {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000)
-    try {
-      const r = await fetch(`${graphBase(c.env)}/${pixel}/events?access_token=${encodeURIComponent(token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, signal: ctl.signal })
-      return { status: r.status, body: test ? await r.text() : undefined }
-    } catch { return { status: 0, body: undefined } } finally { clearTimeout(t) }
-  }
-  if (test) { const r = await send(); return c.json({ ok: r.status === 200, status: r.status, meta: r.body ? JSON.parse(r.body) : null, sent: data.length }) }
-  try { c.executionCtx.waitUntil(send()) } catch { await send() }
+  if (test) { const r = await sendCapi(c.env, pixel, token, data); return c.json({ ok: r.status === 200, status: r.status, meta: r.body ? JSON.parse(r.body) : null, sent: data.length }) }
+  try { c.executionCtx.waitUntil(sendCapi(c.env, pixel, token, data)) } catch { await sendCapi(c.env, pixel, token, data) }
   return c.json({ ok: true, sent: data.length }, 202)
 })
+
+/* standalone commerce: Shiprocket Fastrr session, order saving, coupons, tracking (no dependency on the Vercel admin host) */
+mountCommerce(api)
 
 /* keep last: anything not matched above */
 api.all('*', (c) => c.json({ ok: false, reason: 'not_found' }, 404))

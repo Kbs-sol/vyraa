@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var DATA = {}; try { DATA = JSON.parse(document.getElementById('vyra-data').textContent); } catch (e) {}
-  var API = (DATA.api || '').replace(/\/$/, '');
+  var API = ''; /* same-origin: the storefront hosts its own checkout API (no admin/Vercel dependency) */
   var $ = function (s, r) { return (r || document).querySelector(s); };
 
   function toast(msg) {
@@ -213,7 +213,7 @@
       .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
       .then(function (x) {
         if (!x.r.ok) return; // details are protected without the email; the essentials above are already shown
-        var o = x.j.order || x.j, items = Array.isArray(o.items) ? o.items : [];
+        var o = x.j.data || x.j.order || x.j, items = Array.isArray(o.items) ? o.items : [];
         var oid = o.order_id || ('ORD-' + o.id);
         $('#op-id', mount).textContent = oid;
         $('#op-track', mount).href = '/track-order?id=' + encodeURIComponent(oid);

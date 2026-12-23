@@ -413,13 +413,13 @@ export const Layout = (p: LayoutProps) => {
           </div>
           <div class="toast" id="toast" role="status" aria-live="polite" />
 
-          <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, api: rt.backendOrigin, env: rt.env })}</script>
+          <script id="vyra-data" type="application/json">{json({ ...clientCatalog(), whatsapp: site.whatsapp, api: '', env: rt.env })}</script>
           {rt.analytics && (rt.analytics.ga4 || rt.analytics.meta || rt.analytics.clarity) ? (
             <script id="vyra-analytics" type="application/json">{json(rt.analytics)}</script>
           ) : null}
           <script src="/static/analytics.js?v=3" defer />
           <script src="/static/app.js?v=19" defer />
-          <script src="/static/checkout.js?v=12" defer />
+          <script src="/static/checkout.js?v=13" defer />
         </body>
       </html>
     </>

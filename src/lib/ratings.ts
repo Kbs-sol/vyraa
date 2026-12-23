@@ -7,6 +7,8 @@
  */
 import { setLiveRatings, type LiveStat } from './catalog'
 import type { SocialEnv } from './social'
+import { truthy } from '../env'
+import { keyHeaders } from './supa'
 
 export type RatingsState = { source: 'live' | 'static'; at: number; stats: Record<string, LiveStat> }
 let state: RatingsState = { source: 'static', at: 0, stats: {} }
@@ -24,7 +26,7 @@ export function aggregate(rows: { product_id: number | string; rating: number }[
 }
 
 export async function loadRatings(env: SocialEnv | undefined, origin: string): Promise<RatingsState> {
-  const live = (env?.APP_ENV || '').toLowerCase() === 'production' || env?.SOCIAL_PROOF_LIVE === '1'
+  const live = (env?.APP_ENV || '').toLowerCase() === 'production' || truthy(env?.SOCIAL_PROOF_LIVE)
   if (!live || !env?.SUPABASE_URL || !env?.SUPABASE_ANON_KEY) { state = { source: 'static', at: Date.now(), stats: {} }; setLiveRatings(null); return state }
   if (state.source === 'live' && Date.now() - state.at < 5 * 60_000) { setLiveRatings(state.stats); return state }
   const cache = (globalThis as any).caches?.default as Cache | undefined
@@ -36,7 +38,7 @@ export async function loadRatings(env: SocialEnv | undefined, origin: string): P
   try {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 700)
     const r = await fetch(env.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/reviews?select=product_id,rating&status=eq.1&limit=1000', {
-      signal: ctl.signal, headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + env.SUPABASE_ANON_KEY },
+      signal: ctl.signal, headers: keyHeaders(env.SUPABASE_ANON_KEY.trim()),
     })
     clearTimeout(t)
     if (!r.ok) throw new Error('reviews ' + r.status)

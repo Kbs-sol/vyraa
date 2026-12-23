@@ -26,7 +26,21 @@ export type Bindings = {
   META_FASTRR_EVENTS?: string
   META_FASTRR_PURCHASE?: string
   META_GRAPH_BASE?: string
+  /** Shiprocket Checkout (Fastrr). Secrets. Both the short and the long names are accepted. */
+  SHIPROCKET_API_KEY?: string
+  SHIPROCKET_API_SECRET?: string
+  SHIPROCKET_CHECKOUT_API_KEY?: string
+  SHIPROCKET_CHECKOUT_API_SECRET?: string
+  SHIPROCKET_CHECKOUT_API_BASE?: string
+  SHIPROCKET_CHECKOUT_ENABLED?: string
+  SHIPROCKET_WEBHOOK_TOKEN?: string
+  /** Supabase service-role / secret key (sb_secret_... or legacy JWT). Server only. Order writes. */
+  SUPABASE_SERVICE_ROLE_KEY?: string
 }
+
+/** Dashboard-friendly boolean: 1 / true / yes / on (any case). */
+export const truthy = (v: unknown) => /^(1|true|yes|on)$/i.test(String(v ?? '').trim())
+export const falsy = (v: unknown) => /^(0|false|no|off|disabled)$/i.test(String(v ?? '').trim())
 
 export type RuntimeCfg = {
   env: 'production' | 'staging'
@@ -64,8 +78,8 @@ function build(b: Bindings | undefined, url: URL): RuntimeCfg {
     indexable: env === 'production' && hostOk,
     // Vendors load only on the real production host (or when explicitly forced), so staging never pollutes real data.
     analytics:
-      (env === 'production' && hostOk) || b?.ANALYTICS_FORCE === '1'
-        ? { ga4: idOf(b?.GA4_ID, /^G-[A-Z0-9]{4,}$/), meta: idOf(b?.META_PIXEL_ID, /^\d{6,20}$/), clarity: idOf(b?.CLARITY_ID, /^[a-z0-9]{6,16}$/i), capi: !!(b?.META_CAPI_TOKEN && idOf(b?.META_PIXEL_ID, /^\d{6,20}$/)), fastrr: b?.META_FASTRR_EVENTS !== '0', fastrrPurchase: b?.META_FASTRR_PURCHASE === '1' }
+      (env === 'production' && hostOk) || truthy(b?.ANALYTICS_FORCE)
+        ? { ga4: idOf(b?.GA4_ID, /^G-[A-Z0-9]{4,}$/), meta: idOf(b?.META_PIXEL_ID, /^\d{6,20}$/), clarity: idOf(b?.CLARITY_ID, /^[a-z0-9]{6,16}$/i), capi: !!(b?.META_CAPI_TOKEN && idOf(b?.META_PIXEL_ID, /^\d{6,20}$/)), fastrr: !falsy(b?.META_FASTRR_EVENTS), fastrrPurchase: truthy(b?.META_FASTRR_PURCHASE) }
         : null,
   }
 }

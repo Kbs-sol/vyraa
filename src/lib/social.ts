@@ -6,6 +6,8 @@
  *  - The displayed value is NEVER lower than the base (47+).
  */
 import type { Family } from './catalog'
+import { truthy } from '../env'
+import { keyHeaders } from './supa'
 
 export const FLOOR = 47
 export type SocialEnv = { APP_ENV?: string; SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string; SOCIAL_PROOF_LIVE?: string }
@@ -25,7 +27,7 @@ export const weeklyFor = (f: Family) => {
 }
 
 export async function loadSocial(env: SocialEnv | undefined, origin: string): Promise<SocialState> {
-  const live = (env?.APP_ENV || '').toLowerCase() === 'production' || env?.SOCIAL_PROOF_LIVE === '1'
+  const live = (env?.APP_ENV || '').toLowerCase() === 'production' || truthy(env?.SOCIAL_PROOF_LIVE)
   if (!live || !env?.SUPABASE_URL || !env?.SUPABASE_ANON_KEY) { state = { source: 'floor', bySku: {}, at: Date.now() }; return state }
   if (state.source === 'live' && Date.now() - state.at < 5 * 60_000) return state
   const cache = (globalThis as any).caches?.default as Cache | undefined
@@ -38,7 +40,7 @@ export async function loadSocial(env: SocialEnv | undefined, origin: string): Pr
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 700)
     const r = await fetch(env.SUPABASE_URL.replace(/\/+$/, '') + '/rest/v1/rpc/weekly_units_by_sku', {
       method: 'POST', signal: ctl.signal,
-      headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + env.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+      headers: { ...keyHeaders(env.SUPABASE_ANON_KEY.trim()), 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_days: 7 }),
     })
     clearTimeout(t)
