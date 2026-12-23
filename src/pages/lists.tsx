@@ -295,6 +295,21 @@ export const TrackOrder = () => (
   </Layout>
 )
 
+export const WishlistPage = () => (
+  <Layout title="Your wishlist | Vyra Herbals" desc="Products you saved on Vyra Herbals." active="" noCanonical noindex>
+    <div class="wrap" style="max-width:860px">
+      <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Wishlist' }]} /><h1 class="h2">Your wishlist</h1><p class="section__sub">Saved on this device only. Nothing is uploaded and you do not need an account.</p></header>
+      <div id="wish-mount">
+        <div id="wish-grid" class="wish-grid" />
+        <div id="wish-empty" class="card-panel" hidden>
+          <p>You have not saved anything yet. Tap the heart on any product to keep it here.</p>
+          <a class="btn btn--sm" href="/shop">Browse the shop</a>
+        </div>
+      </div>
+    </div>
+  </Layout>
+)
+
 export const Simple = ({ title, body }: { title: string; body: string }) => (
   <Layout title={`${title} | Vyra Herbals`} active="">
     <div class="wrap" style="max-width:720px"><header class="page-head"><h1 class="h2">{title}</h1></header><div class="card-panel"><p>{body}</p><a class="btn btn--sm" href={`${site.legacyBase}`}>Open on vyraherbals.com</a></div></div>

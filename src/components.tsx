@@ -131,6 +131,7 @@ export const ProductCard = ({ f, eager, hidden }: { f: Family; eager?: boolean; 
         <img src={sp.images[0]} alt={`${f.title} - ${sp.name}`} width="480" height="480" loading={eager ? 'eager' : 'lazy'} decoding="async" data-role="img" />
         {pill && <span class={`pcard__pill pcard__pill--${pill.kind}`} data-role="pill" data-kind={pill.kind}>{pill.text}</span>}
       </a>
+      <button type="button" class="wish-btn" data-wish={cur.slug} data-role="wish" aria-pressed="false" aria-label="Save to wishlist"><Icon n="heart" /></button>
       <div class="pcard__body">
         {eyebrow && <p class="pcard__eyebrow">{eyebrow}</p>}
         <h3 class="pcard__title"><a href={href} data-role="link">{f.title}</a></h3>
@@ -257,7 +258,7 @@ export const Layout = (p: LayoutProps) => {
           <link rel="icon" href="/static/img/brand/logo.webp" />
           {p.head}
           <link rel="preload" href="/static/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin="" />
-          <link rel="stylesheet" href="/static/style.css?v=16" />
+          <link rel="stylesheet" href="/static/style.css?v=17" />
           {p.ld ? <script type="application/ld+json">{json(p.ld)}</script> : null}
         </head>
         <body class={`${p.hideNav ? '' : 'has-bottom-nav'}${p.buybar ? ' has-buybar' : ''}`}>
@@ -285,6 +286,10 @@ export const Layout = (p: LayoutProps) => {
                 <a href="/track-order" aria-current={p.active === 'track' ? 'page' : undefined}>Track Order</a>
               </nav>
               <div class="hdr-actions">
+                <a class="icon-btn" href="/wishlist" id="wish-link" aria-label="Wishlist">
+                  <Icon n="heart" />
+                  <span class="badge" id="wish-count" aria-live="polite" hidden>0</span>
+                </a>
                 <button type="button" class="icon-btn" data-open="cart" aria-label="Open cart">
                   <Icon n="bag" />
                   <span class="badge" id="cart-count" aria-live="polite">0</span>
@@ -417,8 +422,8 @@ export const Layout = (p: LayoutProps) => {
           {rt.analytics && (rt.analytics.ga4 || rt.analytics.meta || rt.analytics.clarity) ? (
             <script id="vyra-analytics" type="application/json">{json(rt.analytics)}</script>
           ) : null}
-          <script src="/static/analytics.js?v=3" defer />
-          <script src="/static/app.js?v=19" defer />
+          <script src="/static/analytics.js?v=4" defer />
+          <script src="/static/app.js?v=20" defer />
           <script src="/static/checkout.js?v=13" defer />
         </body>
       </html>

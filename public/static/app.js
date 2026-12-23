@@ -173,6 +173,42 @@
   function openModal(html) { var m = $('#modal'); $('#modal-body').innerHTML = html; m.classList.add('is-open'); document.body.classList.add('is-locked'); }
   function closeModal() { var m = $('#modal'); m.classList.remove('is-open'); $('#modal-body').innerHTML = ''; document.body.classList.remove('is-locked'); }
 
+  /* ------------------------------------------------------------ wishlist (localStorage only; AddToWishlist to Pixel + CAPI on add) */
+  var WKEY = 'vyra_wish_v1', wish = [], pdpSku = null;
+  function wishLoad() {
+    try { var al = DATA.alias || {}, seen = {}; wish = JSON.parse(localStorage.getItem(WKEY) || '[]').map(function (s) { return al[s] || s; }).filter(function (s) { if (typeof s !== 'string' || !DATA.items[s] || seen[s]) return false; seen[s] = 1; return true; }); } catch (e) { wish = []; }
+  }
+  function wishSave() { try { localStorage.setItem(WKEY, JSON.stringify(wish)); } catch (e) {} }
+  function wishHas(sku) { return wish.indexOf(sku) > -1; }
+  function wishSync() {
+    $$('[data-wish]').forEach(function (b) { var on = wishHas(b.getAttribute('data-wish')); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'Remove from wishlist' : 'Save to wishlist'); });
+    $$('[data-pdp-wish]').forEach(function (b) { var on = !!pdpSku && wishHas(pdpSku), s = $('span', b); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (s) s.textContent = on ? 'Saved to wishlist' : 'Save to wishlist'; });
+    var c = $('#wish-count'); if (c) { c.textContent = wish.length > 99 ? '99+' : String(wish.length); c.hidden = !wish.length; c.classList.toggle('is-on', !!wish.length); }
+    var m = $('#wish-mount'); if (m) wishRender(m);
+  }
+  function wishToggle(sku) {
+    if (!sku || !DATA.items[sku]) return;
+    if (wishHas(sku)) { wish = wish.filter(function (s) { return s !== sku; }); wishSave(); wishSync(); toast('Removed from your wishlist'); return; }
+    wish.unshift(sku); wishSave(); wishSync(); toast('Saved to your wishlist');
+    var l = lineOf(sku, 1);
+    /* one shared event_id: browser Pixel + server relay deduplicate. Not sent when removing. */
+    if (l && window.VyraTrack && window.VyraTrack.enabled) { try { var pl = window.VyraTrack.payload([l]); window.VyraTrack.track('add_to_wishlist', pl); } catch (e) {} }
+  }
+  function wishRender(m) {
+    var empty = $('#wish-empty'), grid = $('#wish-grid');
+    if (!wish.length) { if (grid) grid.innerHTML = ''; if (empty) empty.hidden = false; return; }
+    if (empty) empty.hidden = true;
+    grid.innerHTML = wish.map(function (s) {
+      var it = DATA.items[s];
+      return '<article class="wish-item"><a class="wish-item__img" href="' + it.u + '"><img src="' + it.i + '" alt="' + esc(it.n) + '" width="120" height="120" loading="lazy"></a>' +
+        '<div class="wish-item__body"><h3><a href="' + it.u + '">' + esc(it.n) + '</a></h3>' + (it.l ? '<small>' + esc(it.l) + '</small>' : '') +
+        '<p class="wish-item__price"><b>' + inr(it.p) + '</b>' + (it.m > it.p ? ' <s>' + inr(it.m) + '</s>' : '') + '</p>' +
+        '<div class="wish-item__act"><button type="button" class="btn btn--sm" data-add="' + s + '">Add to cart</button>' +
+        '<button type="button" class="btn btn--sm btn--outline" data-wish="' + s + '" aria-label="Remove ' + esc(it.n) + ' from wishlist">Remove</button></div></div></article>';
+    }).join('');
+  }
+  function initWishlist() { wishLoad(); wishSync(); window.addEventListener('storage', function (e) { if (e.key === WKEY) { wishLoad(); wishSync(); } }); }
+
   /* ------------------------------------------------------------ card variant switching */
   function applyVariant(card, d, sku) {
     var price = $('[data-role=price]', card), mrp = $('[data-role=mrp]', card), img = $('[data-role=img]', card), size = $('[data-role=size]', card), off = $('[data-role=pill][data-kind=off]', card);
@@ -184,6 +220,7 @@
     if (size && d.size != null) size.textContent = d.size;
     $$('[data-role=link]', card).forEach(function (a) { a.href = d.href; });
     var addBtn = $('[data-role=add]', card); if (addBtn) addBtn.setAttribute('data-add', sku);
+    var wb = $('[data-role=wish]', card); if (wb) { wb.setAttribute('data-wish', sku); wishSync(); }
   }
 
   /* ------------------------------------------------------------ shop filters: keep state, keep chip in view */
@@ -340,6 +377,7 @@
       if (bp) bp.textContent = inr(p.p); if (bm) { bm.textContent = p.m > p.p ? inr(p.m) : ''; } if (bl) bl.textContent = cur.label;
       if (!first) { setGallery(p.i); }
       document.title = (p.n || D.title) + ' | Vyra Herbals';
+      pdpSku = cur.slug; wishSync();
       try { history.replaceState(null, '', '/product/' + cur.slug); } catch (e) {}
     }
     root.addEventListener('click', function (e) {
@@ -368,7 +406,8 @@
       $$('button', thumbs).forEach(function (b, k) { b.classList.toggle('is-on', k === i); });
     }, { passive: true });
     document.addEventListener('click', function (e) {
-      var a = e.target.closest('[data-pdp-add]'), b = e.target.closest('[data-pdp-buy]');
+      var a = e.target.closest('[data-pdp-add]'), b = e.target.closest('[data-pdp-buy]'), w = e.target.closest('[data-pdp-wish]');
+      if (w) { wishToggle(cur.slug); return; }
       if (a) { add(cur.slug, qty); toast('Added to your cart', true); }
       if (b) { add(cur.slug, qty); openPanel('cart'); }
     });
@@ -483,6 +522,8 @@
     var t = e.target;
     var open = t.closest('[data-open]'); if (open) { e.preventDefault(); var tt = $('#toast'); if (tt) tt.classList.remove('is-on'); openPanel(open.dataset.open); return; }
     if (t.closest('[data-close]')) { closeAll(); return; }
+    var wB = t.closest('[data-wish]');
+    if (wB) { e.preventDefault(); wishToggle(wB.getAttribute('data-wish')); return; }
     var addB = t.closest('[data-add]');
     if (addB) { add(addB.getAttribute('data-add')); toast('Added to your cart', true); return; }
     var q = t.closest('[data-q]');
@@ -580,5 +621,5 @@
     });
   }
 
-  load(); render(); initSearch(); initChrome(); initFilters(); initReviewFilter(); initReviewSort(); initPdp(); initDots(); initRailArrows(); initAutoScroll(); initSheetDrag(); initReveal(); initTabs(); initDenseHero(); initContact();
+  load(); render(); initSearch(); initChrome(); initFilters(); initReviewFilter(); initReviewSort(); initPdp(); initWishlist(); initDots(); initRailArrows(); initAutoScroll(); initSheetDrag(); initReveal(); initTabs(); initDenseHero(); initContact();
 })();

@@ -67,7 +67,7 @@
   var MAP = {
     view_item: ['view_item', 'ViewContent'], add_to_cart: ['add_to_cart', 'AddToCart'], view_cart: ['view_cart', null],
     begin_checkout: ['begin_checkout', 'InitiateCheckout'], search: ['search', 'Search'], purchase: ['purchase', 'Purchase'],
-    select_item: ['select_item', null], generate_lead: ['generate_lead', 'Lead']
+    select_item: ['select_item', null], generate_lead: ['generate_lead', 'Lead'], add_to_wishlist: ['add_to_wishlist', 'AddToWishlist']
   };
   function send(ev) {
     var m = MAP[ev.name] || [ev.name, null], d = ev.data || {}, id = ev.id;

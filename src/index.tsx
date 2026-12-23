@@ -9,7 +9,7 @@ import { robotsTxt, sitemapXml, feedXml } from './seo'
 import { ReturnPage, OrderPlaced, PaymentFailed } from './pages/checkout'
 import { Home } from './pages/home'
 import { ProductPage, NotFound } from './pages/product'
-import { Shop, CategoryPage, CategoriesPage, ConcernsPage, ConcernPage, Search, BestSellers, ReviewsPage, TrackOrder } from './pages/lists'
+import { Shop, CategoryPage, CategoriesPage, ConcernsPage, ConcernPage, Search, BestSellers, ReviewsPage, TrackOrder, WishlistPage } from './pages/lists'
 import { PrivacyPolicy, Terms, ShippingPolicy, RefundPolicy, Faqs, RoutinePage, About, Contact, BlogList, BlogPost, blogBySlug } from './pages/content'
 import { familyOfSlug, productBySlug, categoryBySlug, concernBySlug, site, type SortKey } from './lib/catalog'
 
@@ -24,7 +24,7 @@ app.use('*', async (c, next) => {
   const ct = c.res.headers.get('content-type') || ''
   if (ct.includes('text/html') && !c.res.headers.has('Cache-Control')) {
     // Server-rendered pages come from static data: cache at the edge to stay inside the free-plan CPU budget.
-    const priv = /^\/(shiprocket|order-placed|payment-failed|track-order)/.test(rt.path)
+    const priv = /^\/(shiprocket|order-placed|payment-failed|track-order|wishlist)/.test(rt.path)
     c.header('Cache-Control', priv ? 'no-store' : 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400')
   }
 })
@@ -109,6 +109,7 @@ app.get('/reviews', (c) => { const q = new URL(c.req.url).search; return c.redir
 app.get('/llms.txt', (c) => c.text(llmsTxt(runtime().siteOrigin), 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600, s-maxage=86400' }))
 app.get('/ai.txt', (c) => c.text(aiTxt, 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600, s-maxage=86400' }))
 app.get('/track-order', (c) => c.html(<TrackOrder />))
+app.get('/wishlist', (c) => c.html(<WishlistPage />))
 
 /* Content + legal pages (server-rendered, static data, edge cached) */
 app.get('/about', (c) => c.html(<About />))

@@ -138,6 +138,7 @@ export const ProductPage = ({ f, v }: { f: Family; v: Variant }) => {
               </div>
               <button type="button" class="btn btn--outline btn--bag" data-pdp-add style="margin:0"><Icon n="bag" />Add to cart</button>
               <button type="button" class="btn btn--block" data-pdp-buy>Buy now</button>
+              <button type="button" class="btn btn--outline btn--block wish-pdp" data-pdp-wish aria-pressed="false"><Icon n="heart" /><span>Save to wishlist</span></button>
             </div>
 
             <div class="includes" id="pdp-includes" hidden={!inc.length}>
