@@ -10,5 +10,25 @@
     "APP_ENV": "staging",
     "SITE_ORIGIN": "https://www.vyraherbals.com",
     "BACKEND_ORIGIN": "https://admin.vyraherbals.com"
+  },
+  // Cloudflare Pages ignores dashboard plain-text variables when a wrangler config exists (only Secrets still come from the
+  // dashboard), so the NON-secret preview values live here. Everything below is a public identifier; secrets
+  // (META_CAPI_TOKEN, SHIPROCKET_API_KEY/SECRET, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY) stay in the dashboard.
+  // The production block above is intentionally unchanged: production is configured and approved by the owner.
+  "env": {
+    "preview": {
+      "vars": {
+        "APP_ENV": "staging",
+        "SITE_ORIGIN": "https://www.vyraherbals.com",
+        "BACKEND_ORIGIN": "https://admin.vyraherbals.com",
+        "SUPABASE_URL": "https://pqveoplkrcxnpexwafgv.supabase.co",
+        "SOCIAL_PROOF_LIVE": "true",
+        "GA4_ID": "G-K0F7N513MS",
+        "CLARITY_ID": "y3av3vsjqk",
+        "META_PIXEL_ID": "1569572978553879",
+        "META_TEST_EVENT_CODE": "TEST15420",
+        "ANALYTICS_FORCE": "1"
+      }
+    }
   }
 }
