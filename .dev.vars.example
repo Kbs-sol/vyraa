@@ -37,18 +37,15 @@ META_FASTRR_PURCHASE=
 META_GRAPH_BASE=
 
 # ---------------------------------------------------------------------
-# TARGET ARCHITECTURE - not wired yet. Do not fill these in until the
-# commerce functions land (docs/04_READINESS_ROLLBACK.md, step 2).
-#
-# Secrets. In Cloudflare Pages these live in the dashboard under Secrets,
-# per environment, and never in this file with a real value.
-#   SUPABASE_SERVICE_ROLE_KEY=   writes orders; bypasses RLS, so every
-#                                query written with it must filter explicitly
-#   SHIPROCKET_CHECKOUT_API_KEY=
-#   SHIPROCKET_CHECKOUT_API_SECRET=
-#   SHIPROCKET_WEBHOOK_TOKEN=    optional shared secret in x-webhook-token
-#
-# Public.
-#   SHIPROCKET_CHECKOUT_API_BASE=https://checkout-api.shiprocket.com
-#   SHIPROCKET_CHECKOUT_ENABLED=false   # set to false to force WhatsApp ordering
+# Standalone checkout (Round 8): the storefront mints the Shiprocket Fastrr token and saves the paid order itself.
+# SECRETS (Pages dashboard -> Settings -> Variables and Secrets -> Secret; locally in .dev.vars, never committed):
+SHIPROCKET_API_KEY=
+SHIPROCKET_API_SECRET=         # (SHIPROCKET_CHECKOUT_API_KEY / _SECRET are accepted as long names)
+SUPABASE_SERVICE_ROLE_KEY=     # sb_secret_... ; order writes only, bypasses RLS
+SHIPROCKET_WEBHOOK_TOKEN=      # optional: if set, Shiprocket must send it as header x-webhook-token
+# PUBLIC:
+SHIPROCKET_CHECKOUT_API_BASE=  # empty = live https://checkout-api.shiprocket.com ; staging https://fastrr-api-dev.pickrr.com
+SHIPROCKET_CHECKOUT_ENABLED=   # false = force the WhatsApp fallback
+# NOTE: when a wrangler config exists, Cloudflare Pages ignores dashboard PLAIN-TEXT variables (secrets still work).
+# Non-secret preview values therefore live in wrangler.jsonc under env.preview.vars.
 # ---------------------------------------------------------------------

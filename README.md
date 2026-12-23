@@ -105,8 +105,18 @@ Public: `APP_ENV`, `SITE_ORIGIN`, `BACKEND_ORIGIN`, `SUPABASE_URL`,
 
 Secrets (Pages -> Settings -> Secrets): `META_CAPI_TOKEN` (Meta Conversions API relay;
 see `docs/07_INTEGRATIONS_OPS.md` section 7 for the Fastrr / dedup policy), `SUPABASE_SERVICE_ROLE_KEY`,
-`SHIPROCKET_CHECKOUT_API_KEY`, `SHIPROCKET_CHECKOUT_API_SECRET`,
-`SHIPROCKET_WEBHOOK_TOKEN`.
+`SHIPROCKET_API_KEY`, `SHIPROCKET_API_SECRET` (the long names `SHIPROCKET_CHECKOUT_API_KEY/_SECRET` also work),
+`SHIPROCKET_WEBHOOK_TOKEN` (optional), `SUPABASE_ANON_KEY`.
+
+**Pages quirk:** with a `wrangler.jsonc` present, Cloudflare Pages ignores dashboard *plain-text* variables
+(secrets still apply). Non-secret preview values are therefore declared in `wrangler.jsonc` -> `env.preview.vars`.
+`GET /api/health` returns presence booleans (never values) so you can see what a deployment really received.
+
+**Standalone checkout:** `/api/shiprocket/*`, `/api/coupon/validate`, `/api/orders/info`, `/api/shipping/track` run on
+Cloudflare and need nothing from the admin host. Register these in the Shiprocket dashboard: catalogue
+`https://<host>/api/shiprocket/catalog/{products,collections,collection-products}` and order webhook
+`https://<host>/api/shiprocket/webhook/order` (header `x-webhook-token` if `SHIPROCKET_WEBHOOK_TOKEN` is set).
+`GET /api/shiprocket/catalog/check` lists products whose database row differs from the storefront.
 
 `APP_ENV=production` **and** the production host are both required before any
 page is indexable. Anything else is `noindex, nofollow` with no canonical, no
