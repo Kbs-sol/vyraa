@@ -59,7 +59,7 @@ export type Bindings = {
   STAGING_ALLOW_FULFILMENT?: string
   STAGING_ALLOW_MARKETING_EVENTS?: string
   /** iCarry status webhook: iCarry sends your API key as `token`; we compare it to ICARRY_KEY. */
-  ICARRY_WEBHOOK_ENABLED?: string
+  WHATSAPP_GRAPH_BASE?: string /* LOCAL TESTING ONLY: localhost mock; ignored otherwise */
 }
 
 /** Dashboard-friendly boolean: 1 / true / yes / on (any case). */

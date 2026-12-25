@@ -43,7 +43,8 @@ const timed = async (url: string, init: RequestInit, ms: number) => {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms)
   try { return await fetch(url, { ...init, signal: ctl.signal }) } finally { clearTimeout(t) }
 }
-const base = (env?: Bindings) => (env?.ICARRY_API_BASE || BASE).trim().replace(/\/+$/, '')
+/** only the real iCarry host, or a localhost mock for tests: a mistyped/hostile var can never redirect credentials elsewhere */
+const base = (env?: Bindings) => { const b = (env?.ICARRY_API_BASE || '').trim().replace(/\/+$/, ''); return /^(https:\/\/(www\.)?icarry\.in|http:\/\/(127\.0\.0\.1|localhost):\d+)$/.test(b) ? b : BASE }
 
 let tokenCache: { token: string; exp: number } | null = null
 export async function icarryToken(env?: Bindings): Promise<{ token: string | null; reason?: string }> {

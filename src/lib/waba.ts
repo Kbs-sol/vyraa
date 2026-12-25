@@ -29,7 +29,8 @@ export function recipientAllowed(env: Bindings | undefined, phone: string) {
 
 type Sent = { ok: true; id: string; raw: unknown } | { ok: false; error: string; code?: number }
 async function sendTemplate(env: Bindings, to: string, name: string, body: Array<string | number>, button: string[]): Promise<Sent> {
-  const url = `${GRAPH}/v19.0/${clean(env.WHATSAPP_PHONE_NUMBER_ID)}/messages`, token = clean(env.WHATSAPP_ACCESS_TOKEN).replace(/^Bearer\s+/i, '')
+  const gb = /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(env.WHATSAPP_GRAPH_BASE || '') ? env.WHATSAPP_GRAPH_BASE!.replace(/\/$/, '') : GRAPH /* local mock only */
+  const url = `${gb}/v19.0/${clean(env.WHATSAPP_PHONE_NUMBER_ID)}/messages`, token = clean(env.WHATSAPP_ACCESS_TOKEN).replace(/^Bearer\s+/i, '')
   const primary = clean(env.WHATSAPP_TEMPLATE_LANGUAGE) || 'en'
   const langs = [primary, ...['en', 'en_US', 'en_GB'].filter((l) => l !== primary)]
   const components: unknown[] = []

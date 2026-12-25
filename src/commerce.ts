@@ -343,7 +343,9 @@ export function mountCommerce(api: App) {
     if (ph.length !== 10) return c.json({ status: 'error', message: 'Enter the 10-digit mobile number you used for delivery.' }, 400)
     const db = adminDb(c.env); if (!db) return c.json({ status: 'error', message: 'Tracking is unavailable' }, 503)
     const cols = 'select=id,order_id,status,delivery_status,tracking_id,awb_code,shipment_id,courier_name,created_at,shipping_data'
-    const col = /^\d+$/.test(q) ? `id=eq.${q}` : /^ORD-\d+$/i.test(q) ? `order_id=eq.${encodeURIComponent(q.toUpperCase())}` : `or=(awb_code.eq.${encodeURIComponent(q)},tracking_id.eq.${encodeURIComponent(q)})`
+    const eq = encodeURIComponent(q)
+    // all digits = internal order id OR a courier AWB (AWBs are numeric too); ORD-... = order id; anything else = AWB
+    const col = /^\d+$/.test(q) ? `or=(id.eq.${eq},awb_code.eq.${eq},tracking_id.eq.${eq})` : /^ORD-\d+$/i.test(q) ? `order_id=eq.${encodeURIComponent(q.toUpperCase())}` : `or=(awb_code.eq.${eq},tracking_id.eq.${eq})`
     const r = await select<Row>(db, 'orders', `${cols}&${col}&limit=1`)
     const o = r.data?.[0]
     const ship = o ? (typeof o.shipping_data === 'string' ? (() => { try { return JSON.parse(o.shipping_data) } catch { return {} } })() : o.shipping_data) || {} : {}
