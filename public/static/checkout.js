@@ -267,20 +267,21 @@
   }
 
   function trackForm(form) {
-    var out = $('#track-out'), idEl = $('#track-id');
+    var out = $('#track-out'), idEl = $('#track-id'), phEl = $('#track-phone');
     var pre = new URLSearchParams(location.search).get('id'); if (pre && idEl) idEl.value = pre;
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var v = idEl.value.trim(); if (!v) return;
+      var v = idEl.value.trim(), ph = phEl ? phEl.value.replace(/\D/g, '') : ''; if (!v) return;
+      if (ph.length < 10) { out.hidden = false; out.textContent = 'Please enter the 10-digit mobile number you used for delivery.'; return; }
       out.hidden = false; out.textContent = 'Checking...';
-      jfetch('/api/shipping/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: v }) }, 20000)
+      jfetch('/api/shipping/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: v, phone: ph }) }, 20000)
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
         .then(function (x) {
           var j = x.j || {}, t = j.tracking || j.data || j;
           var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-          if (!x.r.ok || (!t.status && !j.status)) { out.innerHTML = '<p>We could not find live tracking for <b>' + esc(v) + '</b> yet. Tracking appears once the courier has picked up your parcel.</p><p><a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="https://wa.me/' + DATA.whatsapp + '?text=' + encodeURIComponent('Hi, please share the status of order ' + v) + '">Ask on WhatsApp</a></p>'; return; }
+          if (!x.r.ok || (!t.status && !j.status)) { out.innerHTML = '<p>' + esc(j.message || ('We could not find tracking for ' + v + ' yet.')) + '</p><p><a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="https://wa.me/' + DATA.whatsapp + '?text=' + encodeURIComponent('Hi, please share the status of order ' + v) + '">Ask on WhatsApp</a></p>'; return; }
           var ev = Array.isArray(t.details) ? t.details : [];
-          out.innerHTML = '<p><b>' + esc(t.status || j.status) + '</b>' + (t.location ? ' - ' + esc(t.location) : '') + '</p>' + (t.edd ? '<p>Expected delivery: ' + esc(t.edd) + '</p>' : '') +
+          out.innerHTML = '<p><b>' + esc(t.status || j.status) + '</b>' + (t.location ? ' - ' + esc(t.location) : '') + '</p>' + (t.edd ? '<p>Expected delivery: ' + esc(t.edd) + '</p>' : '') + (j.courier ? '<p>Courier: ' + esc(j.courier) + (j.awb ? ' - AWB ' + esc(j.awb) : '') + '</p>' : '') + (/^https:\/\//.test(j.tracking_url || '') ? '<p><a class="btn btn--outline btn--sm" target="_blank" rel="noopener" href="' + esc(j.tracking_url) + '">Open courier tracking page</a></p>' : '') +
             (ev.length ? '<ol class="trk">' + ev.slice(0, 12).map(function (d) { return '<li><b>' + esc(d.status) + '</b><small>' + esc(d.location) + ' ' + esc(d.time) + '</small></li>'; }).join('') + '</ol>' : '');
         })
         .catch(function () { out.textContent = 'Tracking is temporarily unavailable. Please try again in a minute.'; });

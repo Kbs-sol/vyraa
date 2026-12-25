@@ -36,6 +36,30 @@ export type Bindings = {
   SHIPROCKET_WEBHOOK_TOKEN?: string
   /** Supabase service-role / secret key (sb_secret_... or legacy JWT). Server only. Order writes. */
   SUPABASE_SERVICE_ROLE_KEY?: string
+  /** iCarry courier (secrets: ICARRY_USERNAME / ICARRY_KEY). Booking runs inside ctx.waitUntil after a new order. */
+  ICARRY_USERNAME?: string
+  ICARRY_KEY?: string
+  ICARRY_API_BASE?: string
+  ICARRY_PICKUP_ADDRESS_ID?: string
+  ICARRY_ORIGIN_PINCODE?: string
+  ICARRY_BOOK_ON_CREATE?: string
+  ICARRY_SELECT_CHEAPEST?: string
+  ICARRY_COURIER_PRIORITY?: string
+  ICARRY_MAX_COURIER_ATTEMPTS?: string
+  /** Meta WABA Cloud API (secrets: WHATSAPP_ACCESS_TOKEN). Same names as the Vercel admin. */
+  WHATSAPP_ENABLED?: string
+  WHATSAPP_PHONE_NUMBER_ID?: string
+  WHATSAPP_ACCESS_TOKEN?: string
+  WHATSAPP_TEMPLATE_ORDER_PLACED?: string
+  WHATSAPP_TEMPLATE_LANGUAGE?: string
+  WHATSAPP_TRACK_BUTTON_FALLBACK?: string
+  WHATSAPP_SEND_ORDER_PLACED?: string
+  WHATSAPP_TEST_ALLOWLIST?: string
+  /** staging safety valves: without these, preview/staging never books a courier or sends a real WhatsApp */
+  STAGING_ALLOW_FULFILMENT?: string
+  STAGING_ALLOW_MARKETING_EVENTS?: string
+  /** iCarry status webhook: iCarry sends your API key as `token`; we compare it to ICARRY_KEY. */
+  ICARRY_WEBHOOK_ENABLED?: string
 }
 
 /** Dashboard-friendly boolean: 1 / true / yes / on (any case). */

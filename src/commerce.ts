@@ -21,11 +21,15 @@ import { adminDb, anonDb, inList, insert, patch, rest, select, type Db } from '.
 import { createSession, explain, fetchOrderDetails, mapOrder, sanitizeLines, srConfig, uiFor, variantIdForProduct, verifyWebhookToken, type CartLine, type SrConfig } from './lib/shiprocket'
 import { normEmail, normPhone, sendCapi, sha256 } from './lib/capi'
 import { canonicalSlug, categories, products as buildProducts } from './lib/catalog'
+import { postOrder } from './lib/postorder'
+import { ICARRY_STATUS, icarryConfigured, trackShipment, trackingPage } from './lib/icarry'
 
 type App = Hono<{ Bindings: Bindings }>
 type Ctx = Context<{ Bindings: Bindings }>
 type Row = Record<string, any>
 
+const tail10 = (v: unknown) => String(v ?? '').replace(/\D/g, '').slice(-10)
+const rpc = (db: Db, fn: string, args: Record<string, unknown>) => rest(db, 'POST', 'rpc/' + fn, args)
 const SUCCESS = ['placed', 'confirmed', 'shipped', 'delivered']
 const INACTIVE = new Set(['0', 'false', 'archived', 'draft', 'inactive', 'deleted', 'hidden', 'unpublished'])
 /** products.status has no reliable type: null = live; known "off" words = inactive. Filtered in JS, never in PostgREST. */
@@ -39,7 +43,8 @@ function limited(c: Ctx, bucket: string, max: number, windowMs: number): boolean
   if (!h || now - h.t > windowMs) { hits.set(k, { n: 1, t: now }); if (hits.size > 5000) for (const [kk, v] of hits) if (now - v.t > windowMs) hits.delete(kk); return false }
   return ++h.n > max
 }
-const later = (c: Ctx, p: Promise<unknown>) => { try { c.executionCtx.waitUntil(p.catch(() => {})) } catch { /* no execution context (tests) */ } }
+/** Runs p after the response inside the same invocation (ctx.waitUntil). Returns false when there is no execution context. */
+const later = (c: Ctx, p: Promise<unknown>): boolean => { try { c.executionCtx.waitUntil(p.catch(() => {})); return true } catch { return false } }
 const origin = (c: Ctx) => (runtime().env === 'production' ? runtime().siteOrigin : new URL(c.req.url).origin)
 
 /* ---------------- products: Supabase first, the build snapshot as the fallback ---------------- */
@@ -183,14 +188,17 @@ export async function finalizeShiprocketOrder(env: Bindings | undefined, cfg: Sr
     return { ok: false, reason: 'order_creation_failed: ' + ins.error, retryable: true }
   }
   const order = ins.data?.[0]; if (!order) return { ok: false, reason: 'order_creation_failed: no row returned', retryable: true }
+  /* one pipeline, one Worker invocation: stock -> (WhatsApp || CAPI || iCarry). Order stays 'Pending Sync' until iCarry answers. */
   const effects = async () => {
-    try {
-      if (couponCode && m.couponDiscount > 0) {
-        const cp = await select<Row>(db, 'coupons', `select=id&code=ilike.${encodeURIComponent(couponCode)}&limit=1`)
-        if (cp.data?.[0]) await recordCouponUsage(db, cp.data[0].id, order.id, m.couponDiscount)
-      }
-    } catch (e) { console.warn('[shiprocket] coupon usage not recorded:', (e as Error).message) }
-    try { await purchaseCapi(env, order, items, payload.shipping_data) } catch (e) { console.warn('[shiprocket] CAPI purchase failed:', (e as Error).message) }
+    await postOrder(env, db, order, {
+      coupon: async () => {
+        if (couponCode && m.couponDiscount > 0) {
+          const cp = await select<Row>(db, 'coupons', `select=id&code=ilike.${encodeURIComponent(couponCode)}&limit=1`)
+          if (cp.data?.[0]) await recordCouponUsage(db, cp.data[0].id, order.id, m.couponDiscount)
+        }
+      },
+      capi: () => purchaseCapi(env, order, items, payload.shipping_data),
+    })
   }
   return { ok: true, order, existed: false, scope: session.scope, effects }
 }
@@ -249,7 +257,7 @@ export function mountCommerce(api: App) {
     const oid = String(body?.oid || '').trim(); if (!oid) return c.json({ error: 'oid required' }, 400)
     const r = await finalizeShiprocketOrder(c.env, cfg, oid)
     if (!r.ok) return c.json({ error: r.reason, retryable: r.retryable }, r.retryable ? 503 : 404)
-    if (!r.existed) await r.effects()
+    if (!r.existed && !later(c, r.effects())) await r.effects() /* no execution context (tests): run inline */
     return c.json({ order_id: r.order.id, email: r.order.shipping_data?.email || null, signed_in_order: false, scope: r.scope })
   })
 
@@ -262,20 +270,23 @@ export function mountCommerce(api: App) {
     const hint = String(body?.status ?? '').toUpperCase(); if (hint && hint !== 'SUCCESS') return c.json({ ok: true, ignored: 'status=' + hint })
     const r = await finalizeShiprocketOrder(c.env, cfg, oid)
     if (!r.ok) return c.json({ ok: !r.retryable, reason: r.reason }, r.retryable ? 503 : 200)
-    if (!r.existed) later(c, r.effects())
+    if (!r.existed && !later(c, r.effects())) await r.effects()
     return c.json({ ok: true, order_id: r.order.id, duplicate: r.existed })
   })
 
   /* catalogue Shiprocket pulls: public by design (same data as the storefront and feeds) */
   api.get('/shiprocket/catalog/products', async (c) => {
+    c.header('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600')
     const u = new URL(c.req.url), { from, to } = paging(u), { rows } = await liveProducts(c.env)
     return c.json({ data: { total: rows.length, products: rows.slice(from, to).map((p) => mapProduct(p, u.origin)) } })
   })
   api.get('/shiprocket/catalog/collections', (c) => {
+    c.header('Cache-Control', 'public, max-age=300, s-maxage=900')
     const u = new URL(c.req.url), { from, to } = paging(u), all = collections(u.origin)
     return c.json({ data: { total: all.length, collections: all.slice(from, to).map(({ _key, _cats, ...x }) => x) } })
   })
   api.get('/shiprocket/catalog/collection-products', async (c) => {
+    c.header('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600')
     const u = new URL(c.req.url), { from, to } = paging(u), col = collections(u.origin).find((x) => x.id === Number(u.searchParams.get('collection_id')))
     if (!col) return c.json({ data: { total: 0, products: [] } })
     const { rows } = await liveProducts(c.env), inside = rows.filter((p) => col._cats.includes(String(p.category || '').trim().toLowerCase()))
@@ -323,15 +334,53 @@ export function mountCommerce(api: App) {
     } })
   })
 
+  /* Tracking without a login: the order id (or courier AWB) AND the delivery phone number must both match. */
   api.post('/shipping/track', async (c) => {
-    if (limited(c, 'track', 30, 60_000)) return c.json({ status: 'error', message: 'Too many requests' }, 429)
+    if (limited(c, 'track', 20, 60_000)) return c.json({ status: 'error', message: 'Too many requests. Please wait a minute.' }, 429)
     let body: any; try { body = await c.req.json() } catch { body = {} }
-    const q = String(body?.order_id ?? '').trim().replace(/^#/, '')
-    if (!/^(ORD-)?\d{6,20}$/.test(q)) return c.json({ status: 'error', message: 'Enter the order id from your confirmation (for example ORD-1700000000000000).' }, 400)
+    const q = String(body?.order_id ?? '').trim().replace(/^#/, ''), ph = tail10(body?.phone)
+    if (!/^(ORD-)?\d{6,20}$/.test(q) && !/^[A-Za-z0-9-]{6,30}$/.test(q)) return c.json({ status: 'error', message: 'Enter the order id from your confirmation (for example ORD-1700000000000000) or your courier AWB.' }, 400)
+    if (ph.length !== 10) return c.json({ status: 'error', message: 'Enter the 10-digit mobile number you used for delivery.' }, 400)
     const db = adminDb(c.env); if (!db) return c.json({ status: 'error', message: 'Tracking is unavailable' }, 503)
-    const r = await select<Row>(db, 'orders', `select=status,delivery_status,tracking_id,order_id,created_at&${/^\d+$/.test(q) ? 'id' : 'order_id'}=eq.${encodeURIComponent(q)}&limit=1`)
-    const o = r.data?.[0]; if (!o) return c.json({ status: 'error', message: 'Order not found' }, 404)
-    const label = o.delivery_status && !/pending sync/i.test(o.delivery_status) ? o.delivery_status : (o.status === 'placed' ? 'Order placed - preparing for dispatch' : String(o.status || 'placed'))
-    return c.json({ status: label, tracking: { status: label, details: [{ status: 'Order placed', location: '', time: o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN') : '' }] }, tracking_id: o.tracking_id || null })
+    const cols = 'select=id,order_id,status,delivery_status,tracking_id,awb_code,shipment_id,courier_name,created_at,shipping_data'
+    const col = /^\d+$/.test(q) ? `id=eq.${q}` : /^ORD-\d+$/i.test(q) ? `order_id=eq.${encodeURIComponent(q.toUpperCase())}` : `or=(awb_code.eq.${encodeURIComponent(q)},tracking_id.eq.${encodeURIComponent(q)})`
+    const r = await select<Row>(db, 'orders', `${cols}&${col}&limit=1`)
+    const o = r.data?.[0]
+    const ship = o ? (typeof o.shipping_data === 'string' ? (() => { try { return JSON.parse(o.shipping_data) } catch { return {} } })() : o.shipping_data) || {} : {}
+    // same message for "no such order" and "wrong phone": the endpoint must not reveal which order ids exist
+    if (!o || tail10(ship.phone) !== ph) return c.json({ status: 'error', message: 'We could not match that order id and phone number. Please check both and try again.' }, 404)
+    const placed = o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN') : ''
+    const pending = !o.delivery_status || /pending sync|staging|sync failed/i.test(o.delivery_status)
+    const live = o.shipment_id && icarryConfigured(c.env) ? await trackShipment(c.env, String(o.shipment_id), o.awb_code || o.tracking_id) : null
+    const label = live?.status || (!pending && o.delivery_status !== 'Unassigned' ? o.delivery_status : o.status === 'placed' ? 'Order placed - preparing for dispatch' : String(o.status || 'placed'))
+    const details = live?.details?.length ? live.details : [{ status: 'Order placed', location: '', time: placed }]
+    const awb = o.awb_code || (o.tracking_id && o.tracking_id !== String(o.shipment_id) ? o.tracking_id : null)
+    return c.json({ status: label, order_id: o.order_id, courier: live?.courier || o.courier_name || null, awb, tracking_url: live?.trackingUrl || (o.shipment_id && awb ? trackingPage(o.shipment_id, awb) : null),
+      tracking: { status: label, location: live?.location || '', edd: live?.edd || ship.srEdd || null, details }, tracking_id: awb })
+  })
+
+  /* iCarry status webhook (Account > Integrations > API Credentials). Auth: iCarry sends your API key as `token`. */
+  api.post('/icarry/webhook', async (c) => {
+    if (limited(c, 'ic-hook', 300, 60_000)) return c.json({ ok: false }, 429)
+    const key = (c.env?.ICARRY_KEY || '').trim(); if (!key) return c.json({ ok: false, error: 'not configured' }, 503)
+    const ct = c.req.header('content-type') || '', d: Row = /json/i.test(ct) ? await c.req.json().catch(() => ({})) : Object.fromEntries((await c.req.formData().catch(() => new FormData())).entries())
+    if (!(await verifyWebhookToken(String(d.token ?? ''), key))) return c.json({ ok: false, error: 'bad token' }, 403)
+    if (d.is_test) return c.json({ ok: true, test: true }) /* "Test Webhook" button: acknowledge, change nothing */
+    if (d.callback_type !== 'sync_status') return c.json({ ok: true, ignored: d.callback_type || 'unknown' }) /* ndr / weight events: not handled here */
+    const db = adminDb(c.env); if (!db) return c.json({ ok: false, error: 'no store' }, 503)
+    const code = Number(d.status), text = ICARRY_STATUS[code]; if (!text) return c.json({ ok: true, ignored: 'status=' + d.status })
+    const sid = String(d.shipment_id || '').replace(/\D/g, ''), cid = String(d.client_order_id || '').replace(/\D/g, ''), awb = String(d.awb || '').trim()
+    const apply = async () => {
+      const f = sid && sid !== '0' ? `shipment_id=eq.${sid}` : cid ? `id=eq.${cid}` : ''; if (!f) return
+      const cur = await select<Row>(db, 'orders', `select=id,status,delivery_status,awb_code,tracking_id&${f}&limit=1`), o = cur.data?.[0]; if (!o) return
+      if (String(o.delivery_status) === text && (!awb || o.awb_code === awb)) return /* idempotent: iCarry may repeat the same status */
+      const up: Row = { delivery_status: text }
+      if (awb && !o.awb_code) { up.awb_code = awb; up.tracking_id = awb }
+      if (code === 21) up.status = 'delivered'; else if (code === 3 || code === 22 || code === 26) { if (o.status === 'placed' || o.status === 'confirmed') up.status = 'shipped' }
+      await patch(db, 'orders', `id=eq.${o.id}`, up)
+      await rpc(db, 'log_order_event', { p_order_id: Number(o.id), p_type: 'delivery_status', p_from: o.delivery_status || null, p_to: text, p_source: 'icarry', p_payload: { code, awb } }).catch(() => null)
+    }
+    if (!later(c, apply())) await apply() /* reply fast, work after (iCarry only needs the 200) */
+    return c.json({ ok: true })
   })
 }

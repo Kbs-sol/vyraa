@@ -42,7 +42,7 @@ api.get('/health', (c) => {
   const e = c.env, rt = runtime(), cfg = srConfig(e), has = (v?: string) => !!(v && v.trim())
   /* presence booleans only - never a value */
   return c.json({ ok: true, env: rt.env, ratings: ratingsState().source, weekly: socialState().source, products: families.reduce((a, f) => a + f.variants.length, 0), time: new Date().toISOString(),
-    bindings: { supabaseUrl: has(e?.SUPABASE_URL), supabaseAnon: has(e?.SUPABASE_ANON_KEY), supabaseAdmin: has(e?.SUPABASE_SERVICE_ROLE_KEY), shiprocketKeys: cfg.configured, shiprocketEnabled: cfg.enabled, shiprocketBase: cfg.env, capiToken: has(e?.META_CAPI_TOKEN), pixel: has(e?.META_PIXEL_ID), ga4: has(e?.GA4_ID), clarity: has(e?.CLARITY_ID), analyticsForce: truthy(e?.ANALYTICS_FORCE), testCode: has(e?.META_TEST_EVENT_CODE), socialProofLive: truthy(e?.SOCIAL_PROOF_LIVE) },
+    bindings: { supabaseUrl: has(e?.SUPABASE_URL), supabaseAnon: has(e?.SUPABASE_ANON_KEY), supabaseAdmin: has(e?.SUPABASE_SERVICE_ROLE_KEY), shiprocketKeys: cfg.configured, shiprocketEnabled: cfg.enabled, shiprocketBase: cfg.env, capiToken: has(e?.META_CAPI_TOKEN), pixel: has(e?.META_PIXEL_ID), ga4: has(e?.GA4_ID), clarity: has(e?.CLARITY_ID), analyticsForce: truthy(e?.ANALYTICS_FORCE), testCode: has(e?.META_TEST_EVENT_CODE), socialProofLive: truthy(e?.SOCIAL_PROOF_LIVE), icarry: has(e?.ICARRY_USERNAME) && has(e?.ICARRY_KEY), icarryPickup: has(e?.ICARRY_PICKUP_ADDRESS_ID), waba: truthy(e?.WHATSAPP_ENABLED) && has(e?.WHATSAPP_PHONE_NUMBER_ID) && has(e?.WHATSAPP_ACCESS_TOKEN), shiprocketWebhookToken: has(e?.SHIPROCKET_WEBHOOK_TOKEN), liveFulfilment: rt.env === 'production' || truthy(e?.STAGING_ALLOW_FULFILMENT) },
     analyticsLive: !!rt.analytics, capiLive: !!rt.analytics?.capi })
 })
 

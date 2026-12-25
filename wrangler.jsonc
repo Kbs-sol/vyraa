@@ -13,9 +13,35 @@
   },
   // Cloudflare Pages ignores dashboard plain-text variables when a wrangler config exists (only Secrets still come from the
   // dashboard), so the NON-secret preview values live here. Everything below is a public identifier; secrets
-  // (META_CAPI_TOKEN, SHIPROCKET_API_KEY/SECRET, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY) stay in the dashboard.
-  // The production block above is intentionally unchanged: production is configured and approved by the owner.
+  // (META_CAPI_TOKEN, SHIPROCKET_API_KEY/SECRET/WEBHOOK_TOKEN, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY, ICARRY_USERNAME/KEY, WHATSAPP_ACCESS_TOKEN) stay in the dashboard.
   "env": {
+    // PRODUCTION (branch main -> www.vyraherbals.com). `vars` are NOT inherited between environments, so every non-secret
+    // value is repeated here. Values marked CHANGE must be confirmed by the owner before the cutover (see docs/PRODUCTION_SETUP_CLOUDFLARE.md).
+    // META_TEST_EVENT_CODE is deliberately absent: with it set, CAPI events are tagged as test traffic and never optimise ads.
+    "production": {
+      "vars": {
+        "APP_ENV": "production",
+        "SITE_ORIGIN": "https://www.vyraherbals.com",
+        "BACKEND_ORIGIN": "https://admin.vyraherbals.com",
+        "SUPABASE_URL": "https://obbohecegyagnqufelpx.supabase.co",
+        "SOCIAL_PROOF_LIVE": "true",
+        "GA4_ID": "G-K0F7N513MS",
+        "CLARITY_ID": "y3av3vsjqk",
+        "META_PIXEL_ID": "2570242623347832",
+        "META_FASTRR_EVENTS": "1",
+        "META_FASTRR_PURCHASE": "1",
+        "SHIPROCKET_CHECKOUT_API_BASE": "https://checkout-api.shiprocket.com",
+        "SHIPROCKET_CHECKOUT_ENABLED": "true",
+        "WHATSAPP_ENABLED": "true",
+        "WHATSAPP_TEMPLATE_ORDER_PLACED": "order_placed",
+        "WHATSAPP_TEMPLATE_LANGUAGE": "en",
+        "ICARRY_PICKUP_ADDRESS_ID": "1",
+        "ICARRY_ORIGIN_PINCODE": "504231",
+        "ICARRY_BOOK_ON_CREATE": "true"
+      }
+    },
+    // PREVIEW (every non-main branch, *.pages.dev). Test Supabase, test pixel + TEST code, NO real courier/WhatsApp
+    // unless STAGING_ALLOW_FULFILMENT / WHATSAPP_TEST_ALLOWLIST are set in the dashboard.
     "preview": {
       "vars": {
         "APP_ENV": "staging",
@@ -27,7 +53,10 @@
         "CLARITY_ID": "y3av3vsjqk",
         "META_PIXEL_ID": "1569572978553879",
         "META_TEST_EVENT_CODE": "TEST15420",
-        "ANALYTICS_FORCE": "1"
+        "ANALYTICS_FORCE": "1",
+        "WHATSAPP_ENABLED": "false",
+        "ICARRY_PICKUP_ADDRESS_ID": "1",
+        "ICARRY_ORIGIN_PINCODE": "504231"
       }
     }
   }

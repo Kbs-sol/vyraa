@@ -282,11 +282,12 @@ export const ReviewsPage = ({ tab }: { tab: 'stories' | 'ba' | 'reviews' }) => {
 }
 
 export const TrackOrder = () => (
-  <Layout title="Track your order | Vyra Herbals" desc="Track your Vyra Herbals order with your order ID or courier AWB number." active="track" noCanonical noindex>
+  <Layout title="Track your order | Vyra Herbals" desc="Track your Vyra Herbals order with your order ID and the mobile number used for delivery. No login needed." active="track" noCanonical noindex>
     <div class="wrap" style="max-width:640px">
-      <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Track order' }]} /><h1 class="h2">Track your order</h1><p class="section__sub">Enter the order ID from your confirmation (it looks like ORD-...) or your courier AWB number.</p></header>
+      <header class="page-head"><Crumbs items={[{ href: '/', label: 'Home' }, { label: 'Track order' }]} /><h1 class="h2">Track your order</h1><p class="section__sub">Enter the order ID from your confirmation (it looks like ORD-...) or your courier AWB, plus the mobile number you gave for delivery. No login needed.</p></header>
       <form class="card-panel" id="track-form">
         <div class="field"><label for="track-id">Order ID or AWB</label><input id="track-id" name="id" required placeholder="ORD-123456" autocomplete="off" /></div>
+        <div class="field"><label for="track-phone">Delivery mobile number</label><input id="track-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" required minlength="10" maxlength="14" placeholder="10-digit mobile number" /></div>
         <button class="btn btn--block" type="submit">Track order</button>
       </form>
       <div class="card-panel" id="track-out" hidden style="margin-top:14px" />

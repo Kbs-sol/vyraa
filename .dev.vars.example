@@ -49,3 +49,29 @@ SHIPROCKET_CHECKOUT_ENABLED=   # false = force the WhatsApp fallback
 # NOTE: when a wrangler config exists, Cloudflare Pages ignores dashboard PLAIN-TEXT variables (secrets still work).
 # Non-secret preview values therefore live in wrangler.jsonc under env.preview.vars.
 # ---------------------------------------------------------------------
+
+# ---------------------------------------------------------------------
+# Round 9: event-driven post-order work (runs inside ctx.waitUntil in the SAME Worker invocation as the finalize/webhook).
+# SECRETS (dashboard -> Secret, or `wrangler pages secret bulk`; locally here, never committed):
+ICARRY_USERNAME=               # iCarry panel login (API Credentials)
+ICARRY_KEY=                    # iCarry API key. ALSO the `token` iCarry sends to /api/icarry/webhook
+WHATSAPP_ACCESS_TOKEN=         # Meta WABA permanent system-user token
+# PUBLIC (wrangler.jsonc vars):
+WHATSAPP_ENABLED=              # true = instant order confirmation from the edge (needs the secret + phone number id)
+WHATSAPP_PHONE_NUMBER_ID=      # Meta WABA phone number id (public identifier, but kept out of the repo: set in the dashboard)
+WHATSAPP_TEMPLATE_ORDER_PLACED=order_placed   # approved template: {{1}} name, {{2}} total, {{3}} tracking id/'Pending'; URL button suffix
+WHATSAPP_TEMPLATE_LANGUAGE=en
+WHATSAPP_TRACK_BUTTON_FALLBACK=               # URL-button suffix before an AWB exists (default: the order id)
+WHATSAPP_SEND_ORDER_PLACED=                   # false = never send from the edge (Vercel then owns it)
+ICARRY_PICKUP_ADDRESS_ID=1     # id of the pickup address in iCarry (Warehouses / Pickup addresses)
+ICARRY_ORIGIN_PINCODE=504231   # pincode of that pickup address (rate estimate)
+ICARRY_BOOK_ON_CREATE=         # false = save to iCarry unassigned (no auto courier)
+ICARRY_SELECT_CHEAPEST=        # false = use ICARRY_COURIER_PRIORITY order instead of cheapest
+ICARRY_COURIER_PRIORITY=       # default Xpressbees,Delhivery,Amazon Shipping
+ICARRY_MAX_COURIER_ATTEMPTS=   # default 5
+# STAGING SAFETY (preview / APP_ENV!=production): no real courier booking and no WhatsApp unless explicitly allowed.
+STAGING_ALLOW_FULFILMENT=      # true = a preview deploy may book REAL iCarry shipments (leave empty)
+WHATSAPP_TEST_ALLOWLIST=       # comma separated numbers a staging deploy may message
+# LOCAL TESTING ONLY (mock servers): ICARRY_API_BASE=http://127.0.0.1:4030
+ICARRY_API_BASE=
+# ---------------------------------------------------------------------
