@@ -7,6 +7,12 @@ cart, the SEO surfaces, and the checkout hand-off.
 Supabase; the admin panel and the WhatsApp Business API live on Vercel; the
 payment itself happens inside Shiprocket's hosted checkout.
 
+## Production setup (start here to go live)
+
+* Cloudflare storefront guide (env, secrets, DNS, Shiprocket, iCarry, Meta, cutover, rollback): [`docs/PRODUCTION_SETUP_CLOUDFLARE.md`](docs/PRODUCTION_SETUP_CLOUDFLARE.md)
+* Vercel / Supabase / WABA / cron guide: `docs/handoff/05_PRODUCTION_SETUP_VERCEL.md` in `Kbs-sol/vyra-herbal` (branch `round9-event-driven`)
+* Order flow (Round 9): on a new order the Worker saves it as `Pending Sync`, then inside `ctx.waitUntil` applies stock, books iCarry, sends the WhatsApp `order_placed` and the Meta Purchase, and marks it `Booked`. Vercel's 10-minute cron only finishes what that invocation could not.
+
 ## What this website is for
 
 Read [`docs/00_OBJECTIVE.md`](docs/00_OBJECTIVE.md) first - it is the shortest
