@@ -15,6 +15,7 @@
  * Order Details API + our product table. Order side effects that belong to the Vercel/WABA worker (WhatsApp, courier
  * booking) are NOT done here: the saved order carries delivery_status 'Pending Sync' for that worker to pick up.
  */
+import { mediaUrl } from './lib/media'
 import type { Context, Hono } from 'hono'
 import { runtime, truthy, type Bindings } from './env'
 import { adminDb, anonDb, inList, insert, patch, rest, select, type Db } from './lib/supa'
@@ -65,7 +66,7 @@ async function liveProducts(env: Bindings | undefined, ids?: number[]): Promise<
     const r = await select<Row>(db, 'products', 'select=*&order=id.asc&limit=500' + (ids?.length ? `&id=${inList(ids)}` : ''))
     if (r.ok && Array.isArray(r.data) && r.data.length) {
       const trusted = r.data.filter((p) => sameProduct(p, bById.get(Number(p.id))))
-      const live = trusted.filter((p) => !isInactiveStatus(p.status))
+      const live = trusted.filter((p) => !isInactiveStatus(p.status)).map((p) => ({ ...p, image_url: mediaUrl(env?.MEDIA_BASE_URL, p.image_url) }))
       const have = new Set(trusted.map((p) => Number(p.id)))
       const extra = want(build).filter((p) => !have.has(Number(p.id)))
       return { rows: [...live, ...extra].sort((a, b) => Number(a.id) - Number(b.id)), source: extra.length ? 'merged' : 'db' }

@@ -47,6 +47,7 @@ export type Bindings = {
   ICARRY_COURIER_PRIORITY?: string
   ICARRY_MAX_COURIER_ATTEMPTS?: string
   /** Meta WABA Cloud API (secrets: WHATSAPP_ACCESS_TOKEN). Same names as the Vercel admin. */
+  MEDIA_BASE_URL?: string
   WHATSAPP_ENABLED?: string
   WHATSAPP_PHONE_NUMBER_ID?: string
   WHATSAPP_ACCESS_TOKEN?: string
