@@ -19,6 +19,7 @@ export function waPhone(raw: unknown): string | null {
   const t = d.length >= 10 ? d.slice(-10) : ''
   return /^[6-9]\d{9}$/.test(t) ? '91' + t : null
 }
+export const trackMode = (env?: Bindings): 'awb' | 'storefront' => (clean(env?.WHATSAPP_TRACK_BUTTON_MODE).toLowerCase() === 'storefront' ? 'storefront' : 'awb')
 export const wabaEnabled = (env?: Bindings) => clean(env?.WHATSAPP_ENABLED).toLowerCase() === 'true' && !!clean(env?.WHATSAPP_PHONE_NUMBER_ID) && !!clean(env?.WHATSAPP_ACCESS_TOKEN)
 /** staging may only message numbers in WHATSAPP_TEST_ALLOWLIST; production has no restriction. */
 export function recipientAllowed(env: Bindings | undefined, phone: string) {
@@ -67,10 +68,16 @@ export async function sendOrderPlaced(env: Bindings | undefined, db: Db, order: 
     if (have.ok && have.data?.[0]) return 'skipped:already_queued(' + have.data[0].status + ')'
 
     const name = String(s.fullName || s.name || '').trim() || to
-    const awb = String(order.tracking_id || order.awb_code || '').trim()
+    /* Only a REAL courier AWB counts. tracking_id can hold the iCarry shipment id for "save-only" parcels - never use that as an AWB. */
+    const awb = String(order.awb_code || '').trim()
+    const mode = trackMode(env), ref = String(order.order_id || `ORD-${order.id}`).trim()
+    /* The approved template's URL button has a FIXED base URL (Meta). Two supported setups:
+     *   awb        base = https://www.icarry.in/track-shipment?awb=   -> only valid with a real AWB, so we wait for one (never "?awb=Pending")
+     *   storefront base = https://www.vyraherbals.com/track-order?id= -> suffix is the order id, valid immediately, AWB or not */
+    if (mode === 'awb' && !awb) return 'deferred:no_awb'
     const template = clean(env.WHATSAPP_TEMPLATE_ORDER_PLACED) || 'order_placed'
     const params = [name, (Number(order.total_amount) || 0).toFixed(2), awb || 'Pending']
-    const button = [awb || clean(env.WHATSAPP_TRACK_BUTTON_FALLBACK) || String(order.id)]
+    const button = [mode === 'storefront' ? ref : awb]
     const now = new Date().toISOString()
     const message = { order_id: order.id, customer_phone: to, message_type: 'ORDER_PLACED', provider: 'whatsapp', template_name: template, parameters: params, button_parameters: button, dedupe_key: dedupe }
     const q = await insert<any>(db, 'message_queue', [{ order_id: order.id, customer_phone: to, message_type: 'ORDER_PLACED', status: 'pending', provider: 'whatsapp', template_name: template, parameters: params, attempts: 0, max_attempts: 7, scheduled_for: now, payload: message, dedupe_key: dedupe }])

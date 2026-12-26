@@ -1,8 +1,9 @@
 /**
  * Everything that happens AFTER a new order row is saved, in ONE Worker invocation (ctx.waitUntil), never blocking the shopper:
  *   1. stock + audit RPCs                         (apply_order_stock, log_order_event)
- *   2. instant WhatsApp order confirmation        (parallel with 3)
- *   3. iCarry shipment booking                    (lock RPC -> book -> update the order row)
+ *   2. iCarry shipment booking                    (lock RPC -> book -> update the order row)
+ *   3. instant WhatsApp order confirmation        (AFTER 2, so it carries the real AWB; see waba.ts for the no-AWB rules)
+ *   (Meta CAPI Purchase runs in parallel with 2+3)
  * The order is saved first with delivery_status 'Pending Sync'. It only changes when iCarry answers:
  *   Booked | Unassigned          booked / saved to iCarry (tracking_id, shipment_id, awb_code, courier_name, label_url set)
  *   Staging: shipment skipped    preview/staging without STAGING_ALLOW_FULFILMENT
@@ -52,11 +53,14 @@ export async function postOrder(env: Bindings | undefined, db: Db, order: Row, e
   const step = async (k: string, f: () => Promise<unknown>) => { try { const v = await f(); out[k] = typeof v === 'string' ? v : 'ok' } catch (e) { out[k] = 'error:' + (e as Error).message; console.warn(`[postorder] ${k}:`, (e as Error).message) } }
   await step('stock', async () => { await logEvent(db, order.id, 'payment_verified', { source: 'shiprocket', txn: order.txn_id }, 'shiprocket'); const r = await rpc(db, 'apply_order_stock', { p_order_id: Number(order.id) }); return r.ok ? 'ok' : 'rpc_unavailable:' + r.error })
   if (extra.coupon) await step('coupon', extra.coupon)
-  await Promise.all([
-    step('whatsapp', () => sendOrderPlaced(env, db, order)),
-    step('capi', async () => { await extra.capi?.() }),
-    step('icarry', () => bookAndRecord(env, db, order)),
-  ])
+  /* CAPI runs in parallel; WhatsApp waits for the courier booking so the message can carry the real AWB (never "?awb=Pending") */
+  const ship = (async () => {
+    await step('icarry', () => bookAndRecord(env, db, order))
+    let fresh = order
+    try { const r = await select<Row>(db, 'orders', `select=awb_code,tracking_id,shipment_id,delivery_status&id=eq.${order.id}&limit=1`); if (r.data?.[0]) fresh = { ...order, ...r.data[0] } } catch { /* keep the in-memory order */ }
+    await step('whatsapp', () => sendOrderPlaced(env, db, fresh))
+  })()
+  await Promise.all([step('capi', async () => { await extra.capi?.() }), ship])
   console.log('[postorder]', order.order_id, JSON.stringify(out))
   return out
 }

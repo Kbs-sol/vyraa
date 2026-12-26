@@ -22,6 +22,7 @@ import { createSession, explain, fetchOrderDetails, mapOrder, sanitizeLines, srC
 import { normEmail, normPhone, sendCapi, sha256 } from './lib/capi'
 import { canonicalSlug, categories, products as buildProducts } from './lib/catalog'
 import { postOrder } from './lib/postorder'
+import { sendOrderPlaced } from './lib/waba'
 import { ICARRY_STATUS, icarryConfigured, trackShipment, trackingPage } from './lib/icarry'
 
 type App = Hono<{ Bindings: Bindings }>
@@ -380,6 +381,10 @@ export function mountCommerce(api: App) {
       if (awb && !o.awb_code) { up.awb_code = awb; up.tracking_id = awb }
       if (code === 21) up.status = 'delivered'; else if (code === 3 || code === 22 || code === 26) { if (o.status === 'placed' || o.status === 'confirmed') up.status = 'shipped' }
       await patch(db, 'orders', `id=eq.${o.id}`, up)
+      if (up.awb_code) { /* an AWB just appeared: send the order confirmation that was waiting for it (deduped, no-op if already sent) */
+        const full = await select<Row>(db, 'orders', `select=*&id=eq.${o.id}&limit=1`)
+        if (full.data?.[0]) await sendOrderPlaced(c.env, db, full.data[0]).catch(() => null)
+      }
       await rpc(db, 'log_order_event', { p_order_id: Number(o.id), p_type: 'delivery_status', p_from: o.delivery_status || null, p_to: text, p_source: 'icarry', p_payload: { code, awb } }).catch(() => null)
     }
     if (!later(c, apply())) await apply() /* reply fast, work after (iCarry only needs the 200) */

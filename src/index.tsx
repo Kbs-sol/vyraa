@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { setRuntime, runtime, type Bindings } from './env'
+import { withSettings } from './lib/settings'
 import { loadSocial } from './lib/social'
 import { loadRatings } from './lib/ratings'
 import { api } from './api'
@@ -17,6 +18,7 @@ const app = new Hono<{ Bindings: Bindings }>()
 
 /* Per-request runtime config + environment safety headers */
 app.use('*', async (c, next) => {
+  if (!/^\/static\//.test(new URL(c.req.url).pathname)) { const eff = await withSettings(c.env, new URL(c.req.url).origin); if (eff && eff !== c.env) c.env = eff }
   const rt = setRuntime(c.env, new URL(c.req.url))
   if (c.req.method === 'GET' && !/^\/static\//.test(rt.path) && !/\.[a-z0-9]+$/i.test(rt.path)) { const o = new URL(c.req.url).origin; await Promise.all([loadSocial(c.env as any, o), loadRatings(c.env as any, o)]) }
   await next()

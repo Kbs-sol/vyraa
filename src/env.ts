@@ -52,7 +52,8 @@ export type Bindings = {
   WHATSAPP_ACCESS_TOKEN?: string
   WHATSAPP_TEMPLATE_ORDER_PLACED?: string
   WHATSAPP_TEMPLATE_LANGUAGE?: string
-  WHATSAPP_TRACK_BUTTON_FALLBACK?: string
+  /** 'awb' (template button base = icarry track-shipment?awb=) or 'storefront' (base = /track-order?id=) */
+  WHATSAPP_TRACK_BUTTON_MODE?: string
   WHATSAPP_SEND_ORDER_PLACED?: string
   WHATSAPP_TEST_ALLOWLIST?: string
   /** staging safety valves: without these, preview/staging never books a courier or sends a real WhatsApp */
